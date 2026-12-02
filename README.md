@@ -1,6 +1,6 @@
-# coventry-alien
+# Project C-26 · Version 3.0
 
-**The Coventry College Alien Mystery** is an independent educational fiction archive by Nima about an imagined visit by three extraterrestrial researchers on Wednesday, 2 December 2026. It uses AI-edited photographs based on supplied photographs of Coventry College. Coventry College has no affiliation with the project. The events and visitors are fictional.
+**The Coventry College Alien Mystery** is an independent educational fiction archive created and founded by Nima Dirmina. It follows an imagined visit by three extraterrestrial researchers on Wednesday, 2 December 2026. Its photographs are AI-assisted reconstructions made from supplied location photographs. The project has no affiliation with Coventry College.
 
 [English](https://dirminam.github.io/coventry-alien/) · [فارسی](https://dirminam.github.io/coventry-alien/fa/) · [العربية](https://dirminam.github.io/coventry-alien/ar/) · [Русский](https://dirminam.github.io/coventry-alien/ru/) · [Română](https://dirminam.github.io/coventry-alien/ro/)
 
@@ -12,16 +12,29 @@ Run `node scripts/serve.mjs` from the repository root with Node.js 20 or newer. 
 
 | Path | Purpose |
 | --- | --- |
-| `index.html`, `pages/` | Static English home page and 18 case sections |
+| `index.html`, `pages/` | Static English home page and 25 research sections |
 | `fa/`, `ar/`, `ru/`, `ro/` | Generated translations, localized 404 pages and search indexes |
 | `content/articles.txt` | Article copy with titles and section headings |
 | `content/phases.tsv`, `content/photos.tsv` | Shared record IDs, chronological phases, English copy and asset assignments |
 | `content/interface.psv`, `page-text.psv`, `faq.psv` | Localized interface, page names and descriptions, and questions and answers |
+| `content/experience.psv`, `dossiers.psv`, `technology.psv` | Themes and interactive controls, visitor profiles, science comparisons and Nima’s introduction |
 | `content/locales/<code>/` | Localized articles, phase text and photograph descriptions |
 | `assets/images/`, `assets/images/thumbs/`, `assets/images/full/` | Shared WebP previews, responsive thumbnails and full-resolution derivatives |
 | `assets/css/`, `assets/js/`, `assets/icons/` | Styles, interactions, generated search index and logo |
 | `scripts/` | Local preview, site generation and offline photograph preparation |
 | `404.html`, `sitemap.xml`, `robots.txt` | GitHub Pages fallback and search discovery files |
+| `manifest.webmanifest`, `sw.js` | Optional install metadata and network-first offline support |
+
+## Design system and research tools
+
+The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Audio is a quiet original Web Audio tone created locally after the visitor turns it on. A new page starts silent.
+
+The SVG emblem, light and monochrome variants, primary wordmark, visitor diagrams and ND monogram live in `assets/icons/`. The mobile icons and social artwork can be regenerated with `python scripts/prepare_artwork.py --artwork-only --social-fonts C:/Windows/Fonts`.
+
+- **Spacecraft** loads a small dependency-free canvas renderer only on its own page. The renderer projects a fictional mesh in three dimensions. It supports rotation, zoom, partial cloaking and cargo inspection. The static cutaway is available without the renderer.
+- **The Signal** assigns distinctive geometric glyphs to the five editions’ writing systems. Its encoder and puzzle run entirely in the browser. The static key and solution also work with scripting disabled.
+- **Technology Lab** contains eight illustrated fictional systems with established scientific comparisons. The intensity control adjusts their visual emphasis. The explanatory text is present in the page source.
+- **Timeline and archive** share stable phase and photo IDs. The timeline uses a numbered fictional sequence grouped by period. The archive has grid and index modes, a high-resolution viewer, and a comparison slider for documented original pairs.
 
 ## Edit articles and translations
 
@@ -31,15 +44,15 @@ The shared pipe-delimited files carry content in the order English, Persian, Ara
 
 Case annotations in `content/field-notes.psv` use the stable route slug followed by one field note per language. They are included in each edition’s article search.
 
-The creator introduction is the `## [about-the-creator]` section of the About article in all five article files. Keep the section ID to preserve footer deep links.
+The dedicated creator page reads `introCreator1` through `introCreator6`, `creatorRole` and `creatorCredits` in `content/experience.psv`. The published contact and repository URL are in `scripts/experience.mjs`. The older `#about-the-creator` anchor remains available in the project About article. The dedicated page publishes only Nima Dirmina’s supplied name, role and contact information.
 
 Run `node scripts/build.mjs` after editing. Review and commit the source and the regenerated pages, search indexes and sitemap. The build validates the localized records and refuses incomplete tables.
 
 ## Add a language
 
-Add an entry to the `locales` configuration in `scripts/build.mjs` with a URL code, BCP 47 language tag, native name and direction. Append columns to `interface.psv`, `page-text.psv`, `faq.psv` and `field-notes.psv`. Add `articles.txt`, `photos.psv` and `phases.psv` under `content/locales/<code>/`. The builder emits its pages, alternate links, search index and sitemap entries. The shared stylesheet handles RTL with logical layout properties. Review the font stack and direction for any new script.
+Add an entry to the `locales` configuration in `scripts/build.mjs` with a URL code, BCP 47 language tag, native name and direction. Append columns to `interface.psv`, `page-text.psv`, `faq.psv`, `field-notes.psv`, `experience.psv`, `dossiers.psv` and `technology.psv`. Add `articles.txt`, `photos.psv` and `phases.psv` under `content/locales/<code>/`. Extend the Signal alphabet in `scripts/experience.mjs` and the expected editions and totals in `scripts/check-browser.mjs`. Review the new script’s font stack, direction, search normalization and glyph coverage before publishing.
 
-The English page addresses and record anchors are stable. A browser stores a preference when a visitor uses the selector. It applies on the bare project home address. Explicit language routes remain available. Search loads its current-language index when first used. Arabic and Persian letter forms, Arabic-script digits and common accents are normalised locally.
+The English page addresses and record anchors are stable. The selected language is restored on the bare project home address. Explicit language routes remain available. Search loads one localized index on first use and provides suggestions, relevant excerpts, highlights and a category filter. Arabic and Persian letter forms, Arabic-script digits and common accents are normalized locally.
 
 ## Maintain the photograph archive
 
@@ -49,15 +62,26 @@ The offline helper uses Pillow and the source checksums and privacy masks in `sc
 
 For a new photograph, append its SHA-256 to the helper’s source list, add relevant masks and add its record to `content/photos.tsv` and each locale’s `photos.psv`. IDs currently follow the source table order. Append records to preserve existing deep links or explicitly recheck all IDs when changing the order. Update the width and height metadata in the generator when adding a photograph with different proportions. Regenerate the site after exporting derivatives.
 
-To add a confirmed before-and-after pair, place its reviewed before-edit WebP in `assets/images/comparisons/`. Append its filename stem and alt text on the shared record, and add translations of the before-image alt text to each matching localised row. The archive will reveal both reviewed versions together. The supplied set has no confirmed original pairs.
+To add a confirmed before-and-after pair, place its reviewed before-edit WebP in `assets/images/comparisons/`. Use the same framing and aspect ratio for both images. Append its filename stem and alt text on the shared record, and add a translation of that alt text to each matching localized row. The archive uses an overlay slider when scripting is available and side-by-side images otherwise. The supplied set has no confirmed original pairs.
+
+## Offline support and updates
+
+The service worker registers after a home page loads. It requests the network first and uses local copies when the network is unavailable. Previously visited pages and their small assets can stay available offline. Full-resolution photographic downloads and external resources use the network. Bump the cache version in `sw.js` for each release that changes the shell. Activation removes only older C-26 caches, and the site remains usable when service workers are unavailable.
 
 ## Publish and verify
 
 Publish the root of `main` under GitHub repository **Settings → Pages → Deploy from a branch**. The committed `.nojekyll` enables direct static publishing. After pushing, check the live home page, archive, high-resolution assets and a missing URL. The project mount is `/coventry-alien/`, also used by the custom 404 at arbitrary URL depths.
 
-The optional QA command is `node scripts/check-browser.mjs`. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing Playwright installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. Pass the public base URL with a trailing slash to run the same checks remotely. Screenshots are written to `qa-output/stage-2-local/` or `qa-output/stage-2-live/`.
+Run `node scripts/check-browser.mjs` for the browser suite. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-3-local/` or `qa-output/version-3-live/`.
+
+## Search Console and analytics
+
+In your Google account, add the URL-prefix property `https://dirminam.github.io/coventry-alien/` in [Search Console](https://search.google.com/search-console/). Choose HTML file verification, download the verification file and commit it unchanged at the repository root. After Pages serves it, select **Verify** and submit `sitemap.xml` in the Sitemaps tool. Keep the verification file deployed. [Google’s ownership verification instructions](https://support.google.com/webmasters/answer/9008080?hl=en)
+
+Analytics are disabled. The [Cloudflare Web Analytics documentation](https://developers.cloudflare.com/web-analytics/about/) describes a free privacy-oriented browser beacon that could be evaluated with the owner’s approval. It requires an account and a third-party request. Search Console can provide search appearance metrics after ownership verification without a site analytics beacon. No account or tracking was added.
 
 ## Reading references
 
 - The article-led structure takes inspiration from the [Pacific Northwest Tree Octopus website](https://zapatopi.net/treeoctopus/).
 - The cloaking article draws its established science context from [NASA Science on wave behaviour](https://science.nasa.gov/ems/03_behaviors/).
+- The lab’s conventional propulsion comparison points to [NASA Glenn’s rocket thrust explanation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-thrust-equation/).

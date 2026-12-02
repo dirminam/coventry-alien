@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.C26_PLAYWRIGHT || 'playwright');
 const base = process.argv[2] || 'http://127.0.0.1:8126/coventry-alien/';
 const screenshotMode = process.argv[2] ? 'live' : 'local';
-const output = fileURLToPath(new URL('../qa-output/stage-2-' + screenshotMode + '/',import.meta.url));
+const output = fileURLToPath(new URL('../qa-output/version-3-' + screenshotMode + '/',import.meta.url));
 await mkdir(output,{recursive:true});
 let server;
 let browser;
@@ -28,7 +28,9 @@ const fragments = new Set();
 const external = new Set();
 const allIds = new Map();
 const metrics = [];
+const themes = ['extraterrestrial','dark','archive'];
 let navigations = 0;
+let themeChecks = 0;
 
 function monitor(page){
   page.on('pageerror',error => fail.push(error.message + ' — ' + page.url()));
@@ -51,6 +53,8 @@ async function inspect(page,url,label){
   assert.equal(response.status(),200,url);
   await page.locator('#site-search').waitFor({state:'visible'});
   navigations++;
+  const relative = url.slice(base.length);
+  const home = relative === '' || relative === code + '/';
   const layout = await page.evaluate(() => {
     const sidebar = document.querySelector('#section-nav');
     const main = document.querySelector('main');
@@ -66,10 +70,26 @@ async function inspect(page,url,label){
   assert.ok(layout.scroll<=layout.width,label+' horizontal overflow '+url);
   if (label !== 'mobile') {
     assert.ok(layout.menu,url);
-    assert.equal(layout.sideX > layout.mainX,edition.dir === 'rtl',url);
+    if(!home) assert.equal(layout.sideX > layout.mainX,edition.dir === 'rtl',url);
   } else assert.equal(layout.menu,false,url);
-  const relative = url.slice(base.length);
-  if(relative === '' || relative === code + '/' || relative.endsWith('photographic-archive.html')){
+  const checks = await page.evaluate((choices) => {
+    const select = document.getElementById('theme-select');
+    const root = document.documentElement;
+    const styles = [];
+    for(const theme of choices){
+      select.value = theme;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      styles.push([root.dataset.theme,root.scrollWidth,innerWidth,getComputedStyle(document.querySelector('main h1')).color]);
+    }
+    select.value = choices[0];
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    return styles;
+  },themes);
+  assert.deepEqual(checks.map(check=>check[0]),themes,url);
+  assert.ok(checks.every(([,extent,viewport])=>extent<=viewport),label+' theme overflow '+url);
+  assert.ok(new Set(checks.map(check=>check[3])).size>=2,url);
+  themeChecks += checks.length;
+  if(home || relative.endsWith('photographic-archive.html')){
     if (label === 'mobile' || label === 'desktop') {
       const archive = relative.endsWith('.html');
       await page.evaluate(async () => {
@@ -78,12 +98,14 @@ async function inspect(page,url,label){
       });
       await page.screenshot({path:output + code + '-' + label + (archive ? '-archive.png' : '-home.png')});
       if(!archive && label === 'mobile') metrics.push(await page.evaluate(() => {
-        const image = document.querySelector('.home-intro img');
+        const image = document.querySelector('.mission-hero img');
         const assets = performance.getEntriesByType('resource');
+        const navigation = performance.getEntriesByType('navigation')[0];
         return {locale:document.documentElement.lang, requests:assets.length,
           assetKB:Math.round(assets.reduce((total,entry) => total + entry.encodedBodySize,0)/1024),
           hero:new URL(image.currentSrc).pathname.split('/').slice(-2).join('/'),
-          heroKB:Math.round((assets.find(entry => entry.name === image.currentSrc)?.encodedBodySize || 0)/1024)};
+          heroKB:Math.round((assets.find(entry => entry.name === image.currentSrc)?.encodedBodySize || 0)/1024),
+          domReadyMs:Math.round(navigation.domContentLoadedEventEnd)};
       }));
     }
   }
@@ -97,7 +119,10 @@ async function inspect(page,url,label){
       ids:[...document.querySelectorAll('[id]')].map(item => item.id),
       switches:[...document.querySelectorAll('.languages a')].map(item => [item.dataset.language,item.href,item.getAttribute('aria-current')]),
       meta:document.querySelector('meta[name=description]')?.content || '',
-      emptyAlts:ims.filter(item => !item.hasAttribute('alt') || (!item.closest('.identity') && !item.alt.trim())).length,
+      emptyAlts:ims.filter(item => !item.hasAttribute('alt') || (!item.closest('.identity,footer,.monogram') && !item.alt.trim())).length,
+      social:document.querySelector('meta[property="og:image"]')?.content,
+      structured:JSON.parse(document.querySelector('[type="application/ld+json"]').textContent),
+      shipEngine:!!document.querySelector('script[src$="spacecraft.js"]'),
       captions:document.querySelectorAll('main figcaption').length,
       images:ims.length,
       text:document.querySelector('main').innerText
@@ -109,6 +134,10 @@ async function inspect(page,url,label){
   assert.equal(data.switches.length,5,url);
   assert.equal(data.switches.filter(item => item[2] === 'true')[0][0],code,url);
   assert.ok(data.meta.length>26,url);
+  assert.equal(data.structured.inLanguage,edition.lang,url);
+  assert.equal(data.structured.author.name,'Nima Dirmina',url);
+  assert.equal(data.social,deployBase+'assets/images/c26-social.png',url);
+  assert.equal(data.shipEngine,relative.endsWith('/spacecraft.html'),url);
   assert.equal(data.emptyAlts,0,url);
   assert.equal(data.ids.length,new Set(data.ids).size,url);
   if(code==='fa' || code==='ar') assert.match(data.text,/\p{Script=Arabic}/u,url);
@@ -151,17 +180,28 @@ async function testFeatures(code,edition){
   assert.equal(await page.evaluate(() => document.activeElement.id),'nav-toggle',code);
   await search(page,edition.query);
   assert.ok(await page.locator('#search-results a[href*='+edition.hit+']').count() > 0,code);
+  const filter = page.locator('#search-category');
+  assert.ok(await filter.locator('option').count()>4,code);
+  const kinds = await filter.locator('option').evaluateAll(options=>options.map(option=>option.value));
+  await filter.selectOption(kinds[1]);
+  assert.ok((await page.locator('#search-results li .record-label').allTextContents()).every(kind=>kind===kinds[1]),code);
+  await filter.selectOption('');
+  await page.locator('#site-query').fill(edition.query);
+  await page.locator('#search-suggestions option').first().waitFor({state:'attached'});
   await page.locator('#close-search').click();
   await search(page,'xyzzy999');
   assert.equal(await page.locator('#search-results li').count(),0,code);
   await page.locator('#close-search').click();
   await search(page,'C26-17');
+  assert.ok(await page.locator('#search-results mark').count(),code);
   await page.locator('#search-results a[href$="#C26-17"]').first().click();
   assert.ok(page.url().endsWith('/photographic-archive.html#C26-17'),code);
   await page.locator('#category').selectOption('Spacecraft');
   assert.equal(await page.locator('.archive-item:visible').count(),5,code);
   assert.deepEqual(numbers(await page.locator('#photo-count').textContent()),[5],code);
   await page.locator('#photo-order').selectOption('desc');
+  await page.locator('#photo-view').selectOption('index');
+  assert.equal(await page.locator('#archive-grid').getAttribute('data-view'),'index',code);
   const imageLink = page.locator('.archive-item:visible .enlarge').first();
   assert.equal(await page.locator('.archive-item:visible').first().getAttribute('id'),'C26-21');
   await imageLink.focus();
@@ -195,17 +235,20 @@ async function testFeatures(code,edition){
   await page.locator('.archive-item:visible .location a').click();
   assert.ok(page.url().endsWith('#phase-14'),code);
   assert.ok(await page.locator('#phase-14 details').evaluate(element=>element.open),code);
+  await page.locator('#phase-14 .phase-adjacent a').last().click();
+  assert.ok(page.url().endsWith('#phase-15'),code);
+  await page.waitForFunction(()=>document.querySelector('#phase-15 details').open);
   await page.locator('#period').selectOption('Midday');
   assert.equal(await page.locator('.phase-list > li:visible').count(),2,code);
   await page.locator('#expand-phases').click();
   assert.equal(await page.locator('.phase-list > li:visible details[open]').count(),2,code);
   await page.goto(locale+'pages/frequently-asked-questions.html#faq-2');
   await page.waitForFunction(() => document.querySelector('#faq-2').open);
-  await page.locator('footer a[href$="#about-the-creator"]').click();
-  assert.ok(await page.locator('#about-the-creator').isVisible(),code);
+  await page.locator('footer a[href$="about-the-creator.html"]').first().click();
+  assert.ok(await page.locator('#creator-email').isVisible(),code);
   const next = Object.keys(editions)[(Object.keys(editions).indexOf(code)+1)%5];
   await page.locator('.languages [data-language='+next+']').click();
-  assert.ok(page.url().endsWith('about-project-c-26.html#about-the-creator'),code);
+  assert.ok(page.url().endsWith('about-the-creator.html'),code);
   assert.equal(await page.locator('html').getAttribute('lang'),editions[next].lang,code);
   assert.equal(await page.evaluate(()=>localStorage.getItem('c26-language')),next,code);
   await page.goto(base);
@@ -213,6 +256,136 @@ async function testFeatures(code,edition){
   await page.goto(locale+'index.html');
   assert.equal(await page.locator('html').getAttribute('lang'),edition.lang,code);
   await page.close();
+}
+async function testExperience(code,edition){
+  const locale = base+(code==='en'?'':code+'/');
+  const page = await browser.newPage({viewport:{width:1230,height:850}});
+  monitor(page);
+  const context = page.context();
+  await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(base).origin});
+  await page.goto(locale+'index.html');
+  await page.locator('#theme-select').selectOption('archive');
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'archive',code);
+  await page.reload();
+  assert.equal(await page.locator('#theme-select').inputValue(),'archive',code);
+  const firstMenu = page.locator('.mission-nav summary').first();
+  await firstMenu.focus();
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('.mission-nav details').first().evaluate(item=>item.open),code);
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('.mission-nav details').first().evaluate(item=>!item.open),code);
+  if(code==='en') await page.screenshot({path:output+'en-desktop-archive-theme.png'});
+  await page.locator('#theme-select').selectOption('dark');
+  if(code==='en') await page.screenshot({path:output+'en-desktop-dark-theme.png'});
+  await page.locator('#theme-select').selectOption('extraterrestrial');
+  const audio = page.locator('#audio-toggle');
+  assert.equal(await audio.getAttribute('aria-pressed'),'false',code);
+  await audio.click();
+  await page.locator('#audio-toggle[aria-pressed="true"]').waitFor();
+  await audio.click();
+  await page.locator('#audio-toggle[aria-pressed="false"]').waitFor();
+  await page.goto(locale+'pages/spacecraft.html');
+  const ship=page.locator('#ship-canvas');
+  await ship.waitFor();
+  const start=await ship.getAttribute('data-pose');
+  await ship.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.notEqual(await ship.getAttribute('data-pose'),start,code);
+  const pose=await ship.getAttribute('data-pose');
+  const bounds=await ship.boundingBox();
+  await page.mouse.move(bounds.x+bounds.width*.49,bounds.y+bounds.height*.47);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x+bounds.width*.66,bounds.y+bounds.height*.48,{steps:4});
+  await page.mouse.up();
+  assert.notEqual(await ship.getAttribute('data-pose'),pose,code);
+  const zoomBefore=await ship.getAttribute('data-pose');
+  await page.locator('[data-ship="in"]').click();
+  assert.notEqual(await ship.getAttribute('data-pose'),zoomBefore,code);
+  await page.locator('[data-ship="cargo"]').click();
+  assert.equal(await page.locator('[data-ship="cargo"]').getAttribute('aria-pressed'),'true',code);
+  await page.locator('[data-ship="cloak"]').click();
+  await page.waitForFunction(()=>document.getElementById('ship-canvas').dataset.opacity==='0.18');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const motion = await page.evaluate(()=>getComputedStyle(document.body,'::before').animationName);
+  assert.equal(motion,'none',code);
+  await page.locator('[data-ship="reset"]').click();
+  assert.equal(await ship.getAttribute('data-opacity'),'1.00',code);
+  await page.locator('[data-ship="cloak"]').click();
+  assert.equal(await ship.getAttribute('data-opacity'),'0.18',code);
+  await page.locator('[data-ship="reset"]').click();
+  if(code==='en') await page.screenshot({path:output+'en-desktop-spacecraft.png'});
+  await page.goto(locale+'pages/technology-lab.html#lab-drive');
+  assert.equal(await page.locator('#lab-system').inputValue(),'drive',code);
+  assert.equal(await page.locator('.lab-system:visible').count(),1,code);
+  assert.equal(await page.locator('.lab-system').count(),8,code);
+  await page.locator('#lab-system').selectOption('energy');
+  await page.locator('#lab-level').fill('89');
+  assert.equal(await page.locator('#lab-energy').evaluate(section=>section.style.getPropertyValue('--intensity')),'0.89',code);
+  await page.goto(locale+'pages/the-signal.html');
+  assert.ok(await page.locator('#signal-glyphs svg').count()>=25,code);
+  await page.locator('#signal-answer').fill('xyzzy99');
+  await page.locator('#signal-answer').press('Enter');
+  assert.ok(await page.locator('#signal-status').textContent(),code);
+  assert.equal(await page.locator('#signal-solution').evaluate(item=>item.open),false,code);
+  const text=await page.locator('#signal-plaintext').textContent();
+  await page.locator('#signal-answer').fill(text.trim().split(/\s+/u)[0]);
+  await page.locator('#signal-answer').press('Enter');
+  assert.ok(await page.locator('#signal-solution').evaluate(item=>item.open),code);
+  await page.locator('#signal-input').fill(text.slice(0,14));
+  assert.ok(await page.locator('#signal-output svg').count()>=5,code);
+  await page.goto(locale+'pages/about-the-creator.html');
+  assert.equal(await page.locator('main a[href^="mailto:"]').getAttribute('href'),'mailto:dirminam@hotmail.com',code);
+  await page.locator('#copy-creator-email').click();
+  await page.waitForFunction(()=>document.getElementById('email-status').textContent.length>0);
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'dirminam@hotmail.com',code);
+  await page.goto(locale+'pages/about-project-c-26.html#about-the-creator');
+  assert.ok(await page.locator('#about-the-creator').isVisible(),code);
+  await page.goto(locale+'pages/photographic-archive.html');
+  const access=await context.newCDPSession(page);
+  const {nodes}=await access.send('Accessibility.getFullAXTree');
+  assert.ok(nodes.some(node=>!node.ignored&&node.role?.value==='main'),code);
+  assert.ok(nodes.filter(node=>!node.ignored&&['searchbox','combobox'].includes(node.role?.value)).every(node=>node.name?.value),code);
+  assert.equal(await page.locator('html').getAttribute('dir'),edition.dir,code);
+  await page.close();
+}
+async function testLandscape(){
+  const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  monitor(page);
+  let count=0;
+  for(const code of Object.keys(editions)){
+    const locale=base+(code==='en'?'':code+'/');
+    for(const target of ['index.html','pages/photographic-archive.html','pages/spacecraft.html','pages/the-signal.html','pages/about-the-creator.html']){
+      await page.goto(locale+target,{waitUntil:'domcontentloaded'});
+      assert.ok(await page.locator('#nav-toggle').isVisible(),code+' '+target);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),code+' '+target);
+      count++;
+    }
+    if(code==='ar') await page.screenshot({path:output+'ar-mobile-landscape-creator.png'});
+  }
+  await page.close();
+  return count;
+}
+async function testOfflineAndFallback(){
+  const page=await browser.newPage();
+  await page.goto(base+'index.html');
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.waitForFunction(()=>navigator.serviceWorker.controller);
+  const record=base+'fa/pages/ilex.html';
+  await page.goto(record);
+  await page.waitForFunction(async url=>!!await caches.match(url),record);
+  await page.context().setOffline(true);
+  await page.goto(record);
+  assert.equal(await page.locator('html').getAttribute('lang'),'fa');
+  assert.ok(await page.locator('.dossier').isVisible());
+  await page.close();
+  const staticPage=await browser.newPage({javaScriptEnabled:false});
+  await staticPage.goto(base+'pages/spacecraft.html');
+  assert.ok(await staticPage.locator('#ship-fallback').isVisible());
+  assert.ok(await staticPage.locator('#ship-canvas').isHidden());
+  await staticPage.goto(base+'pages/the-signal.html');
+  await staticPage.locator('#signal-solution summary').click();
+  assert.ok(await staticPage.locator('#signal-plaintext').isVisible());
+  await staticPage.close();
 }
 try {
   if(!process.argv[2]){
@@ -222,9 +395,9 @@ try {
   }
   const sitemap = await (await fetch(base+'sitemap.xml')).text();
   const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>asLocal(match[1]));
-  assert.equal(routes.length,95);
+  assert.equal(routes.length,130);
   assert.equal(routes.length,new Set(routes).size);
-  assert.equal((sitemap.match(/<xhtml:link /g)||[]).length,95*6);
+  assert.equal((sitemap.match(/<xhtml:link /g)||[]).length,130*6);
   browser = await chromium.launch({executablePath:process.env.C26_BROWSER || undefined});
   for(const [width,height,label] of widths){
     const page = await browser.newPage({viewport:{width,height},hasTouch:label==='mobile',isMobile:label==='mobile'});
@@ -244,6 +417,8 @@ try {
   assert.equal(fullPhotoFiles.length,21);
   for(const prefix of archiveSizes) for(const filename of fullPhotoFiles) files.add(base+'assets/images/'+prefix+filename);
   for(const code of Object.keys(editions)) files.add(code==='en' ? base+'assets/js/search-index.js' : base+code+'/search-index.js');
+  files.add(base+'sw.js');
+  files.add(base+'assets/icons/mobile-512.png');
   const fileList = [...files];
   for(let i=0;i<fileList.length;i+=8) await Promise.all(fileList.slice(i,i+8).map(async url => {
     assert.equal((await fetch(url,{method:'HEAD'})).status,200,url);
@@ -252,7 +427,12 @@ try {
     const response = await fetch(url,{signal:AbortSignal.timeout(20000)});
     assert.ok(response.ok,url+' returned '+response.status);
   }));
-  for(const [code,edition] of Object.entries(editions)) await testFeatures(code,edition);
+  for(const [code,edition] of Object.entries(editions)) {
+    await testFeatures(code,edition);
+    await testExperience(code,edition);
+  }
+  const landscapeChecks=await testLandscape();
+  await testOfflineAndFallback();
   assert.deepEqual(fail,[]);
   const page = await browser.newPage();
   assert.equal((await page.goto(base+'no-such/page.html')).status(),404);
@@ -267,8 +447,8 @@ try {
     await page.locator('html[lang="'+edition.lang+'"]').waitFor();
     assert.equal(page.url(),missing);
   }
-  console.log(JSON.stringify({routes:routes.length,viewportChecks:navigations,internalResources:files.size,fragmentLinks:fragments.size,externalLinks:[...external],photos:fullPhotoFiles.length,metrics},null,2));
-  console.log('Passed localized search, equivalent-page switching and saved preference, mobile navigation, filters, keyboard zoom/navigation, timeline, FAQ, creator links and error pages.');
+  console.log(JSON.stringify({routes:routes.length,viewportChecks:navigations,themeChecks,landscapeChecks,internalResources:files.size,fragmentLinks:fragments.size,externalLinks:[...external],photos:fullPhotoFiles.length,metrics},null,2));
+  console.log('Passed navigation, all themes, localized search and suggestions, locale persistence, timeline, gallery modes and zoom, model and cloak, decoder, lab, clipboard, opt-in audio, reduced motion, static fallbacks and offline content.');
 } finally {
   await browser?.close();
   server?.close();

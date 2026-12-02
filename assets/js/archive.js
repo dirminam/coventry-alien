@@ -26,7 +26,7 @@ function applyLanguagePreference() {
   }
 }
 function updateLanguageLinks() {
-  const anchor = /^#(?:phase-\d{2}|C26-\d+|faq-\d+|about-the-creator)$/.test(location.hash) ? location.hash : '';
+  const anchor = /^#(?:phase-\d{2}|C26-\d+|faq-\d+|about-the-creator|privacy|lab-[a-z]+)$/.test(location.hash) ? location.hash : '';
   for(const link of languages) link.hash = anchor;
 }
 languages.forEach(link => link.addEventListener('click', event => {
@@ -36,12 +36,109 @@ addEventListener('hashchange',updateLanguageLinks);
 updateLanguageLinks();
 applyLanguagePreference();
 
-const mobile = matchMedia('(max-width: 740px)');
+if(settings.page === 'home' && 'serviceWorker' in navigator){
+  const registerOffline = () => navigator.serviceWorker.register(settings.worker).catch(() => {});
+  if(document.readyState === 'complete') registerOffline();
+  else addEventListener('load',registerOffline,{once:true});
+}
+
+const theme = get('theme-select');
+const themeColors = {archive:'#e9e6d9',dark:'#151c24',extraterrestrial:'#0a1421'};
+function setTheme(value){
+  doc.dataset.theme = value;
+  get('theme-select').value = value;
+  document.querySelector('meta[name=theme-color]').content = themeColors[value];
+}
+setTheme(Object.hasOwn(themeColors,doc.dataset.theme) ? doc.dataset.theme : 'extraterrestrial');
+theme.addEventListener('change',() => {
+  setTheme(theme.value);
+  try { localStorage.setItem('c26-theme',theme.value); } catch { /* Use the chosen theme for this page. */ }
+});
+get('preferences').hidden = false;
+
+const audioToggle = get('audio-toggle');
+const audioStatus = get('audio-status');
+let audioContext;
+audioToggle.addEventListener('click',async () => {
+  audioToggle.disabled = true;
+  try {
+    if(audioContext) {
+      await audioContext.close();
+      audioContext = undefined;
+    } else {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if(!Audio) throw new Error();
+      audioContext = new Audio();
+      const master = audioContext.createGain();
+      master.gain.setValueAtTime(0,audioContext.currentTime);
+      master.gain.setTargetAtTime(.021,audioContext.currentTime,.23);
+      master.connect(audioContext.destination);
+      for(const frequency of [48,72,109]){
+        const oscillator = audioContext.createOscillator();
+        const level = audioContext.createGain();
+        oscillator.frequency.value = frequency;
+        level.gain.value = frequency === 109 ? .16 : .28;
+        oscillator.connect(level).connect(master);
+        oscillator.start();
+      }
+      await audioContext.resume();
+    }
+    audioStatus.textContent = audioContext ? ui.soundOn : ui.soundOff;
+  } catch {
+    if(audioContext) {
+      await audioContext.close().catch(() => {});
+      audioContext = undefined;
+    }
+    audioStatus.textContent = ui.soundUnavailable;
+  } finally {
+    audioToggle.setAttribute('aria-pressed',String(Boolean(audioContext)));
+    audioToggle.textContent = audioContext ? ui.soundOn : ui.soundOff;
+    audioToggle.setAttribute('aria-label',ui.soundLabel+' · '+audioToggle.textContent);
+    audioToggle.disabled = false;
+  }
+});
+
+const menuGroups = [...document.querySelectorAll('.mission-nav details')];
+for(const group of menuGroups) {
+  group.addEventListener('toggle',() => {
+    if(group.open) menuGroups.forEach(peer => { if(peer !== group) peer.open = false; });
+  });
+  group.addEventListener('keydown',event => {
+    if(event.key === 'Escape' && group.open) { group.open = false; group.querySelector('summary').focus(); }
+  });
+}
+document.addEventListener('pointerdown',event => {
+  if(!event.target.closest('.mission-nav')) menuGroups.forEach(group => { group.open = false; });
+});
+
+const copy = get('copy-creator-email');
+if(copy) {
+  copy.hidden = false;
+  copy.addEventListener('click',async () => {
+    const address = get('creator-email');
+    const status = get('email-status');
+    try {
+      await navigator.clipboard.writeText(address.textContent.trim());
+      status.textContent = ui.emailCopied;
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(address);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = ui.emailCopyFailed;
+    }
+  });
+}
+
+const mobile = matchMedia('(max-width: 740px), (max-width: 940px) and (max-height: 500px) and (pointer: coarse)');
 const sidebar = get('section-nav');
 const navToggle = get('nav-toggle');
 function syncNav(){
   navToggle.hidden = !mobile.matches;
-  sidebar.hidden = mobile.matches && navToggle.getAttribute('aria-expanded') !== 'true';
+  const expanded = navToggle.getAttribute('aria-expanded') === 'true';
+  sidebar.dataset.expanded = String(expanded);
+  sidebar.hidden = mobile.matches && !expanded;
 }
 navToggle.addEventListener('click',() => {
   navToggle.setAttribute('aria-expanded',String(sidebar.hidden));
@@ -93,14 +190,67 @@ function loadIndex() {
 const stat = (label,count) => label + ' · ' + number.format(count);
 searchForm.hidden = false;
 searchInput.addEventListener('focus',() => loadIndex().catch(() => {}));
+const categoryControl = get('search-category');
+const suggestions = get('search-suggestions');
+let suggestionVersion = 0;
+searchInput.addEventListener('input',async () => {
+  const current = ++suggestionVersion;
+  const terms = queryTerms(searchInput.value);
+  suggestions.replaceChildren();
+  if(!terms.length || terms.join('').length < 2) return;
+  try {
+    const index = await loadIndex();
+    if(current !== suggestionVersion) return;
+    const titles = [...new Set(index.filter(entry=>matches(normalise(entry.title),terms)).map(entry=>entry.title))];
+    suggestions.replaceChildren(...titles.slice(0,6).map(title => new Option(title,title)));
+  } catch { /* The search input remains usable. */ }
+});
+function highlight(element,text,terms){
+  for(const part of text.split(/(C26-\d+|[\p{L}\p{N}\p{M}\u200c]+(?:[’'][\p{L}\p{M}]+)?)/gu)){
+    if(part && terms.some(term => normalise(part).includes(term))){
+      const mark = document.createElement('mark');
+      mark.textContent = part;
+      element.append(mark);
+    } else element.append(part);
+  }
+}
 let searchRequest = 0;
-searchForm.addEventListener('submit', async event => {
+let submittedTerms = [];
+let currentResults = [];
+function showResults(){
+  const list = get('search-results');
+  const count = get('search-count');
+  const terms = submittedTerms;
+  const results = categoryControl.value ? currentResults.filter(({entry}) => entry.kind === categoryControl.value) : currentResults;
+  count.textContent = results.length ? stat(ui.results,results.length) : ui.noResultsV3;
+  list.replaceChildren(...results.map(({entry}) => {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    const kind = document.createElement('span');
+    const description = document.createElement('p');
+    link.href = settings.base + entry.href;
+    link.dir = 'auto';
+    highlight(link,entry.title,terms);
+    kind.className = 'record-label';
+    kind.textContent = entry.kind;
+    const term = terms.find(part => normalise(entry.keywords).includes(part));
+    const excerpt = !matches(normalise(entry.text),terms) && term
+      ? entry.keywords.split(/(?<=[.!؟?])\s+/u).find(sentence => normalise(sentence).includes(term))
+      : '';
+    highlight(description,excerpt && excerpt.length < 285 ? excerpt.trim() : entry.text,terms);
+    item.append(kind,link,description);
+    return item;
+  }));
+}
+categoryControl.addEventListener('change',showResults);
+searchForm.addEventListener('submit',async event => {
   event.preventDefault();
   const request = ++searchRequest;
   const terms = queryTerms(searchInput.value);
   const list = get('search-results');
   const count = get('search-count');
   list.replaceChildren();
+  categoryControl.replaceChildren(new Option(ui.resultAll,''));
   searchPanel.hidden = false;
   get('search-heading').focus();
   count.textContent = terms.length ? '' : ui.enterSearch;
@@ -108,32 +258,18 @@ searchForm.addEventListener('submit', async event => {
   try {
     const index = await loadIndex();
     if(request !== searchRequest) return;
-    const results = index.map(entry => {
+    currentResults = index.map(entry => {
       const title = normalise(entry.title);
       const summary = normalise(entry.text);
       return {entry,title,summary,all:title+' '+summary+' '+normalise(entry.keywords)};
     }).filter(result => matches(result.all,terms)).map(({entry,title,summary}) => ({
       entry, score:terms.reduce((sum,term) => sum + (title.includes(term) ? 5 : 0) + (summary.includes(term) ? 2 : 0),0)
     })).sort((left,right) => right.score-left.score);
-    count.textContent = results.length ? stat(ui.results,results.length) : ui.noResults;
-    list.replaceChildren(...results.map(({entry}) => {
-      const item = document.createElement('li');
-      const link = document.createElement('a');
-      const kind = document.createElement('span');
-      const description = document.createElement('p');
-      link.href = settings.base + entry.href;
-      link.dir = 'auto';
-      link.textContent = entry.title;
-      kind.className = 'record-label';
-      kind.textContent = entry.kind;
-      const term = terms.find(part => normalise(entry.keywords).includes(part));
-      const excerpt = !matches(normalise(entry.text),terms) && term
-        ? entry.keywords.split(/(?<=[.!؟?])\s+/u).find(sentence => normalise(sentence).includes(term))
-        : '';
-      description.textContent = excerpt && excerpt.length < 285 ? excerpt.trim() : entry.text;
-      item.append(kind,link,description);
-      return item;
-    }));
+    submittedTerms = terms;
+    for(const kind of [...new Set(index.map(entry => entry.kind))].sort((left,right) => left.localeCompare(right,doc.lang))) {
+      categoryControl.append(new Option(kind,kind));
+    }
+    showResults();
   } catch {
     if(request === searchRequest) count.textContent = ui.searchUnavailable;
   }
@@ -184,6 +320,12 @@ if(phaseList){
     update();
   });
   phaseList.addEventListener('toggle',update,true);
+  phaseList.addEventListener('click',event => {
+    const anchor = event.target.closest('.phase-adjacent a');
+    if(anchor) requestAnimationFrame(() => {
+      get(anchor.hash.slice(1)).querySelector('summary').focus({preventScroll:true});
+    });
+  });
   addEventListener('hashchange',revealPhase);
   filter();
   revealPhase();
@@ -203,6 +345,7 @@ if(grid){
   const query = get('photo-query');
   const category = get('category');
   const order = get('photo-order');
+  const view = get('photo-view');
   const lightbox = get('lightbox');
   const stage = get('image-stage');
   const zoom = get('zoom');
@@ -255,6 +398,7 @@ if(grid){
     if(!image.isConnected) stage.append(image);
     image.src = full;
     get('full-link').href = full;
+    get('download-photo').href = full;
     get('photo-position').textContent = number.format(active+1)+' '+ui.of+' '+number.format(shortlist.length);
     for(const control of ['previous-photo','next-photo']) get(control).disabled = shortlist.length < 2;
     setZoom(1);
@@ -270,9 +414,20 @@ if(grid){
   query.addEventListener('input',filter);
   category.addEventListener('change',filter);
   order.addEventListener('change',filter);
+  view.addEventListener('change',() => { grid.dataset.view = view.value; });
+  for(const comparison of grid.querySelectorAll('.slider-compare')){
+    const range = comparison.querySelector('input');
+    const apply = () => comparison.style.setProperty('--split',range.value+'%');
+    range.addEventListener('input',apply);
+    apply();
+    comparison.previousElementSibling.hidden = true;
+    comparison.hidden = false;
+  }
   get('clear-archive').addEventListener('click',() => {
     query.value = category.value = '';
     order.value = 'asc';
+    view.value = 'grid';
+    grid.dataset.view = 'grid';
     filter();
     query.focus();
   });

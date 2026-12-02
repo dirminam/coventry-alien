@@ -1,0 +1,101 @@
+heroLine|Three visitors. One extraordinary mission.|سه بازدیدکننده. یک مأموریت شگفت‌انگیز.|ثلاثة زوّار. مهمة استثنائية واحدة.|Трое гостей. Одна необыкновенная миссия.|Trei vizitatori. O misiune extraordinară.
+caseMark|Fictional case file|پروندهٔ داستانی|ملف تخييلي|Вымышленное досье|Dosar fictiv
+openChronology|Follow the mission|دنبال کردن مأموریت|تابع المهمة|Проследить миссию|Urmărește misiunea
+openPhotos|Examine the photographs|بررسی عکس‌ها|تصفّح الصور|Изучить фотографии|Explorează fotografiile
+featuredLog|Mission register|دفتر مأموریت|سجل المهمة|Журнал миссии|Registrul misiunii
+statRoutes|Research sections|بخش پژوهشی|قسمًا بحثيًا|разделов исследования|secțiuni de cercetare
+statPhases|Mission phases|مرحلهٔ مأموریت|مرحلة في المهمة|этапов миссии|etape ale misiunii
+statVisitors|Visitor profiles|نمایهٔ بازدیدکننده|ملفات للزوار|профиля гостей|profiluri ale vizitatorilor
+statPhotos|Photographic records|مدرک تصویری|سجلًا مصورًا|фотографическая запись|fișe fotografice
+statLanguage|Language editions|نسخهٔ زبانی|نسخ لغوية|языковых изданий|ediții lingvistice
+latestAdditions|Recent additions|افزوده‌های تازه|أحدث الإضافات|Новые материалы|Adăugiri recente
+rocketSource|NASA Glenn · Rocket thrust|ناسا گلن · رانش موشک|ناسا غلين · دفع الصاروخ|НАСА Гленн · ракетная тяга|NASA Glenn · tracțiunea rachetei
+techPreview|Reconstructing the spacecraft|بازسازی فضاپیما|إعادة بناء المركبة|Реконструкция корабля|Reconstruirea navei
+themeLabel|Visual theme|نمای ظاهری|نمط العرض|Тема оформления|Temă vizuală
+themeArchive|Archive|آرشیو روشن|الأرشيف|Архив|Arhivă
+themeDark|Dark|تیره|داكن|Тёмная|Întunecată
+themeExtraterrestrial|Extraterrestrial|فضای دوردست|الفضاء العميق|Космическая|Spațială
+soundLabel|Ambient sound|صدای محیط|الصوت المحيطي|Фоновый звук|Sunet ambiental
+soundOff|Sound off|صدا خاموش|الصوت متوقف|Звук выключен|Sunet oprit
+soundOn|Sound on|صدا روشن|الصوت يعمل|Звук включён|Sunet pornit
+soundUnavailable|Ambient sound is unavailable.|صدای محیط در دسترس نیست.|الصوت المحيطي غير متاح.|Фоновый звук недоступен.|Sunetul ambiental nu este disponibil.
+navOverview|Overview|نمای کلی|نظرة عامة|Обзор|Prezentare
+navInvestigation|Investigation|تحقیق|التحقيق|Расследование|Investigație
+navVisitors|The Visitors|بازدیدکنندگان|الزوار|Гости|Vizitatorii
+navTechnology|Technology|فناوری|التقنية|Технологии|Tehnologie
+navPhotography|Photographic Archive|آرشیو عکس‌ها|أرشيف الصور|Фотоархив|Arhivă fotografică
+navResearch|Research|پژوهش|البحث|Исследования|Cercetare
+navAbout|About|درباره|عن المشروع|О проекте|Despre
+mainNav|Main navigation|ناوبری اصلی|التنقّل الرئيسي|Основная навигация|Navigare principală
+openProfile|Open profile|مشاهدهٔ نمایه|افتح الملف|Открыть профиль|Deschide profilul
+assignment|Research assignment|مسئولیت پژوهشی|المهمة البحثية|Исследовательская задача|Sarcină de cercetare
+behaviour|Working style|شیوهٔ کار|أسلوب العمل|Стиль работы|Stil de lucru
+communications|Communication|ارتباط|التواصل|Общение|Comunicare
+equipment|Field equipment|ابزار میدانی|المعدات الميدانية|Полевые приборы|Echipament de teren
+observation|Recorded observation|مشاهدهٔ ثبت‌شده|ملاحظة مسجّلة|Записанное наблюдение|Observație consemnată
+relationships|Team relationships|روابط در گروه|العلاقات داخل الفريق|Работа с коллегами|Relații în echipă
+associated|Associated records and phases|عکس‌ها و مرحله‌های مرتبط|السجلّات والمراحل المرتبطة|Связанные записи и этапы|Fișe și etape asociate
+profileFiction|Character diagram · fictional|نمودار شخصیت · داستانی|رسم الشخصية · تخييلي|Схема персонажа · вымысел|Diagramă de personaj · ficțiune
+spaceFiction|Fictional reconstruction based on edited photographs. Model proportions and components are illustrative.|بازسازی داستانی بر پایهٔ عکس‌های ویرایش‌شده. نسبت‌ها و اجزای مدل صرفاً نمایشی‌اند.|إعادة بناء تخيّلية تستند إلى صور معدّلة. أبعاد النموذج ومكوّناته توضيحية.|Вымышленная реконструкция по обработанным снимкам. Пропорции и узлы модели условны.|Reconstituire fictivă după fotografii editate. Proporțiile și componentele modelului sunt ilustrative.
+spaceInstructions|Drag to rotate, or use the arrow keys when the model is focused. The zoom and rotation buttons provide an alternative.|برای چرخاندن بکشید یا هنگامی که مدل در کانون است از کلیدهای جهت‌دار استفاده کنید. دکمه‌های چرخش و بزرگ‌نمایی نیز همین کار را می‌کنند.|اسحب للتدوير، أو استخدم الأسهم حين يكون التركيز على النموذج. تتوفر أزرار بديلة للتدوير والتكبير.|Перетаскивайте модель или используйте клавиши со стрелками, когда она в фокусе. Доступны также кнопки поворота и масштаба.|Trage pentru a roti sau folosește săgețile când modelul are focalizarea. Poți folosi și butoanele de rotire și zoom.
+spaceCanvas|Interactive three-dimensional spacecraft model|مدل سه‌بعدی تعاملی فضاپیما|نموذج تفاعلي ثلاثي الأبعاد للمركبة|Интерактивная трёхмерная модель корабля|Model interactiv tridimensional al navei
+spaceStill|Static cutaway showing a flattened hull, central drive, energy cells and a cargo bay.|برش ثابتِ بدنهٔ تخت، پیشران مرکزی، سلول‌های انرژی و محفظهٔ بار.|مقطع ثابت يظهر البدن المسطّح والمحرك المركزي وخلايا الطاقة وحجرة الحمولة.|Статический разрез плоского корпуса с двигателем, энергоячейками и грузовым отсеком.|Secțiune statică prin carena aplatizată, motorul central, celulele de energie și cala de marfă.
+turnLeft|Rotate left|چرخش به چپ|أدر يسارًا|Повернуть влево|Rotește la stânga
+turnRight|Rotate right|چرخش به راست|أدر يمينًا|Повернуть вправًا|Rotește la dreapta
+toggleCloak|Toggle optical cloak|تغییر حالت استتار نوری|بدّل التمويه البصري|Переключить маскировку|Comută camuflajul optic
+cloakClear|Hull visible|بدنه نمایان است|البدن ظاهر|Корпус виден|Carenă vizibilă
+cloakPartial|Partial cloak illustrated|استتار جزئی در نمایش|عرض التمويه الجزئي|Показана частичная маскировка|Camuflaj parțial ilustrat
+toggleCargo|Inspect cargo bay|بررسی محفظهٔ بار|افحص حجرة الحمولة|Осмотреть грузовой отсек|Examinează cala
+cargoShown|Cargo bay display open|نمای محفظهٔ بار باز است|عرض حجرة الحمولة مفتوح|Виден грузовой отсек|Cala este deschisă pentru examinare
+cargoClosed|Cargo bay display closed|نمای محفظهٔ بار بسته است|عرض حجرة الحمولة مغلق|Грузовой отсек закрыт|Cala este închisă
+resetModel|Reset model view|بازنشانی نمای مدل|أعد ضبط عرض النموذج|Сбросить вид модели|Resetează vederea modelului
+labInstruction|Choose a system and adjust the diagram. The scale is illustrative and carries no measured values.|یک سامانه را انتخاب و نمودار را تنظیم کنید. مقیاس نمایشی است و مقدار اندازه‌گیری‌شده‌ای ندارد.|اختر نظامًا واضبط الرسم. المقياس توضيحي ولا يتضمن قيمًا مقاسة.|Выберите систему и настройте схему. Шкала условная и не показывает измеренных величин.|Alege un sistem și ajustează diagrama. Scara este ilustrativă și nu conține valori măsurate.
+labSystem|Research system|سامانهٔ پژوهشی|النظام البحثي|Исследуемая система|Sistem de cercetare
+labLevel|Diagram intensity|شدت نمایش نمودار|شدّة العرض|Интенсивность схемы|Intensitatea diagramei
+fictionLabel|Fictional design|طرح داستانی|تصميم تخييلي|Вымышленная схема|Proiect fictiv
+scienceLabel|Established concept|مفهوم علمی شناخته‌شده|مفهوم علمي معروف|Установленный принцип|Concept științific cunoscut
+signalFiction|This alphabet was invented for Project C-26. The puzzle is part of the story.|این الفبا برای پروژهٔ C-26 ساخته شده است. معما بخشی از داستان است.|ابتُكرت هذه الأبجدية لمشروع C-26. اللغز جزء من القصة.|Алфавит создан для проекта C-26. Головоломка — часть сюжета.|Alfabetul a fost inventat pentru proiectul C-26. Enigma face parte din poveste.
+signalInstruction|Use the key to read the first word. Each distinct glyph represents one letter in your edition. Spaces separate words.|با کلید، واژهٔ نخست را بخوانید. هر نشان در نسخهٔ زبانی شما یک حرف است. فاصله‌ها واژه‌ها را جدا می‌کنند.|استعمل المفتاح لقراءة الكلمة الأولى. يمثّل كل رمز حرفًا في نسختك اللغوية. وتفصل المسافات بين الكلمات.|По таблице прочитайте первое слово. Каждый знак обозначает одну букву вашей версии. Пробелы разделяют слова.|Folosește cheia ca să citești primul cuvânt. Fiecare simbol corespunde unei litere din ediția ta. Spațiile despart cuvintele.
+signalKey|Open the translation key|دیدن کلید رمز|افتح مفتاح الترجمة|Открыть ключ расшифровки|Deschide cheia de traducere
+signalAnswer|First word|واژهٔ نخست|الكلمة الأولى|Первое слово|Primul cuvânt
+signalCheck|Check my answer|بررسی پاسخ|تحقّق من إجابتي|Проверить ответ|Verifică răspunsul
+signalReveal|Reveal the full message|دیدن پیام کامل|اكشف الرسالة كاملة|Показать всё послание|Arată mesajul complet
+signalTry|Compare the first symbols with the key and try again.|نشان‌های نخست را با کلید مقایسه و دوباره تلاش کنید.|قارن الرموز الأولى بالمفتاح وحاول مجددًا.|Сверьте первые знаки с ключом и попробуйте ещё раз.|Compară primele semne cu cheia și încearcă din nou.
+signalCorrect|The first word matches. Here is the full message.|واژهٔ نخست درست است. این پیام کامل است.|الكلمة الأولى صحيحة. إليك الرسالة كاملة.|Первое слово верно. Вот всё послание.|Primul cuvânt este corect. Iată mesajul complet.
+signalText|Stay curious. Share knowledge. Explore peacefully. Question what you see.|کنجکاو بمانید. دانش را به اشتراک بگذارید. صلح‌جویانه کاوش کنید. آنچه می‌بینید به پرسش بگیرید.|ابقوا فضوليين. تبادلوا المعرفة. استكشفوا بسلام. تساءلوا عمّا ترون.|Сохраняйте любопытство. Делитесь знаниями. Исследуйте мирно. Сомневайтесь в увиденном.|Rămâneți curioși. Împărtășiți cunoștințe. Explorați pașnic. Puneți la îndoială ce vedeți.
+signalGlyphLine|Encoded message|پیام رمزگذاری‌شده|الرسالة المرمّزة|Зашифрованное послание|Mesaj codificat
+signalEncode|Encode your text|رمزگذاری متن شما|حوّل نصّك إلى رموز|Закодировать свой текст|Codifică textul tău
+signalInput|Text to encode|متن برای رمزگذاری|النص المراد ترميزه|Текст для кодирования|Text de codificat
+signalOutput|Encoded text|متن رمزگذاری‌شده|النص المرمّز|Закодированный текст|Text codificat
+signalUnsupported|Characters outside the project alphabet are shown unchanged.|کاراکترهای خارج از الفبای پروژه بدون تغییر دیده می‌شوند.|تظهر المحارف خارج أبجدية المشروع من دون تغيير.|Символы вне алфавита проекта сохраняются.|Caracterele din afara alfabetului proiectului rămân neschimbate.
+photoView|Gallery view|نمای عکس‌ها|طريقة عرض الصور|Вид галереи|Afișarea galeriei
+photoGrid|Photographic grid|شبکهٔ عکس‌ها|شبكة الصور|Сетка фотографий|Grilă de fotografii
+photoIndex|Research index|فهرست پژوهش|فهرس البحث|Исследовательский указатель|Index de cercetare
+downloadPhoto|Download reviewed image|بارگیری عکس بازبینی‌شده|نزّل الصورة المراجعة|Скачать проверенный снимок|Descarcă fotografia verificată
+previousPhase|Previous phase|مرحلهٔ پیشین|المرحلة السابقة|Предыдущий этап|Etapa anterioară
+nextPhase|Next phase|مرحلهٔ بعدی|المرحلة التالية|Следующий этап|Etapa următoare
+sequenceIntro|This is the fictional mission sequence for 2 December 2026. Periods organise the reconstruction. Each phase links to articles and available photographs.|این ترتیب خیالی مأموریت در ۲ دسامبر ۲۰۲۶ است. بازه‌های روز بازسازی را منظم می‌کنند. هر مرحله به مقاله‌ها و عکس‌های موجود پیوند دارد.|هذا تسلسل المهمة التخييلي ليوم ٢ ديسمبر ٢٠٢٦. تنظّم فترات اليوم إعادة البناء. ترتبط كل مرحلة بالمقالات والصور المتاحة.|Это вымышленная последовательность событий 2 декабря 2026 года. Реконструкция разбита на части дня. У каждого этапа есть ссылки на статьи и доступные снимки.|Aceasta este succesiunea fictivă a misiunii din 2 decembrie 2026. Perioadele zilei organizează reconstituirea. Fiecare etapă trimite la articole și fotografii.
+searchCategory|Result category|دستهٔ نتایج|فئة النتائج|Категория результатов|Categoria rezultatelor
+resultAll|All results|همهٔ نتایج|جميع النتائج|Все результаты|Toate rezultatele
+noResultsV3|No matches in this category. Try a shorter term, a visitor’s name or a photo ID.|در این دسته نتیجه‌ای یافت نشد. واژه‌ای کوتاه‌تر، نام یک بازدیدکننده یا شناسهٔ عکس را امتحان کنید.|لا توجد نتائج في هذه الفئة. جرّب كلمة أقصر أو اسم زائر أو معرّف صورة.|В этой категории совпадений нет. Попробуйте короткий запрос, имя гостя или номер фотографии.|Niciun rezultat în această categorie. Încearcă un termen mai scurt, un nume de vizitator sau un identificator de fotografie.
+resultProfile|Visitor profile|نمایهٔ بازدیدکننده|ملف زائر|Профиль гостя|Profil de vizitator
+resultExperience|Interactive research|پژوهش تعاملی|بحث تفاعلي|Интерактивное исследование|Cercetare interactivă
+creatorLabel|About the Creator|دربارهٔ آفریننده|عن صاحب المشروع|Об авторе|Despre autor
+creatorRole|Creator & Founder of Project C-26|آفریننده و بنیان‌گذار پروژهٔ C-26|صاحب مشروع C-26 ومؤسسه|Автор и основатель проекта C-26|Creatorul și fondatorul proiectului C-26
+creatorStory|Project origin|سرآغاز پروژه|بداية المشروع|История проекта|Originea proiectului
+creatorPhilosophy|Creative philosophy|نگاه خلاقانه|الرؤية الإبداعية|Творческий подход|Filosofie creativă
+credits|Project credits|اعتبارهای پروژه|اعتمادات المشروع|Авторы и материалы|Credite
+creatorCredits|Nima Dirmina created Project C-26. Location-based photographs were edited with AI for the fictional archive. College signage belongs to its respective owners. Project code and sources are documented in the repository.|نیما دیرمینا پروژهٔ C-26 را ساخت. عکس‌های مکان برای آرشیو داستانی با هوش مصنوعی ویرایش شدند. مالکیت نشان‌های کالج با صاحبان آن‌هاست. کد و منابع پروژه در مخزن مستند شده‌اند.|أنشأ نيما ديرمينا مشروع C-26. عُدلت صور المكان بالذكاء الاصطناعي للأرشيف التخييلي. تعود لافتات الكلية إلى أصحابها، وتوثّق المستودعات شيفرة المشروع ومصادره.|Нима Дирмина создал проект C-26. Снимки реального места обработаны ИИ для вымышленного архива. Права на обозначения колледжа принадлежат их владельцам. Код и источники описаны в репозитории.|Nima Dirmina a creat proiectul C-26. Fotografiile locului au fost editate cu IA pentru arhiva fictivă. Însemnele colegiului aparțin titularilor lor. Codul și sursele sunt documentate în depozitul proiectului.
+contact|Contact|تماس|اتصل|Связаться|Contact
+copyEmail|Copy email address|کپی نشانی ایمیل|انسخ عنوان البريد الإلكتروني|Скопировать адрес почты|Copiază adresa de e-mail
+emailCopied|Email address copied.|نشانی ایمیل کپی شد.|نُسخ عنوان البريد الإلكتروني.|Адрес скопирован.|Adresa de e-mail a fost copiată.
+emailCopyFailed|Copy was unavailable. Select the visible address to copy it manually.|کپی خودکار در دسترس نبود. نشانی را انتخاب و دستی کپی کنید.|النسخ التلقائي غير متاح. حدّد العنوان الظاهر وانسخه يدويًا.|Автокопирование недоступно. Выделите видимый адрес и скопируйте его вручную.|Copierea automată nu este disponibilă. Selectează adresa afișată și copiaz-o manual.
+repository|GitHub repository|مخزن گیت‌هاب|مستودع GitHub|Репозиторий GitHub|Depozitul GitHub
+privacy|Privacy and image editing|حریم خصوصی و ویرایش عکس|الخصوصية وتعديل الصور|Конфиденциальность и обработка снимков|Confidențialitate și editarea imaginilor
+privacyBody|There are no analytics or accounts. Language and theme preferences are stored in your browser. Search, the decoder and demonstrations run locally. Contact opens your mail client. Photographs are AI-assisted fictional reconstructions with reviewed details obscured.|سایت آمارگیر یا حساب کاربری ندارد. زبان و پوسته در مرورگر ذخیره می‌شوند. جست‌وجو، رمزگشا و نمایش‌ها محلی‌اند. گزینهٔ تماس برنامهٔ ایمیل را باز می‌کند. عکس‌ها بازسازی خیالی با کمک هوش مصنوعی‌اند و جزئیات لازم پس از بازبینی پوشانده شده‌اند.|لا توجد تحليلات استخدام أو حسابات. يحفظ المتصفح اللغة ونمط العرض. يعمل البحث وفك الرموز والعروض محليًا. يفتح الاتصال تطبيق البريد. الصور إعادة بناء تخيّلية بمساعدة الذكاء الاصطناعي مع حجب تفاصيل مختارة بعد المراجعة.|На сайте нет аналитики и учётных записей. Язык и тема сохраняются в браузере. Поиск, дешифратор и демонстрации работают локально. Ссылка связи открывает почтовую программу. Снимки — вымышленные реконструкции с помощью ИИ, отдельные детали скрыты после проверки.|Site-ul nu are analiză de trafic sau conturi. Limba și tema se salvează în browser. Căutarea, decodorul și demonstrațiile rulează local. Contactul deschide clientul de e-mail. Fotografiile sunt reconstituiri fictive asistate de IA, cu detalii selectate mascate după verificare.
+introCreator1|Hi, I’m Nima Dirmina, the creator of Project C-26 and The Coventry College Alien Mystery.|سلام، من نیما دیرمینا هستم، آفرینندهٔ پروژهٔ C-26 و «معمای موجودات فرازمینی در کالج کاونتری».|مرحبًا، أنا نيما ديرمينا، صاحب مشروع C-26 و«لغز الزوّار من خارج الأرض في كلية كوفنتري».|Здравствуйте, я Нима Дирмина, создатель проекта C-26 и «Тайны пришельцев в колледже Ковентри».|Salut, sunt Nima Dirmina, autorul proiectului C-26 și al „Misterului vizitatorilor extratereștri de la Colegiul Coventry”.
+introCreator2|I created this project to explore the relationship between reality, imagination, artificial intelligence and digital storytelling.|این پروژه را ساختم تا رابطهٔ واقعیت، تخیل، هوش مصنوعی و داستان‌گویی دیجیتال را بررسی کنم.|أنشأت المشروع لاستكشاف العلاقة بين الواقع والخيال والذكاء الاصطناعي والسرد الرقمي.|Я создал этот проект, чтобы исследовать связь между реальностью, воображением, искусственным интеллектом и цифровым повествованием.|Am creat proiectul ca să explorez legătura dintre realitate, imaginație, inteligența artificială și povestirea digitală.
+introCreator3|I combined photographs of familiar surroundings with AI-assisted editing and web development to turn an ordinary place into an extraordinary fictional investigation.|عکس‌های محیط آشنا را با ویرایشِ مبتنی بر هوش مصنوعی و توسعهٔ وب ترکیب کردم تا مکانی عادی صحنهٔ تحقیقی خیالی و شگفت‌انگیز شود.|جمعت صور أماكن مألوفة مع التحرير بمساعدة الذكاء الاصطناعي وتطوير الويب، فتحوّل مكان عادي إلى تحقيق تخييلي غير مألوف.|Я соединил фотографии знакомых мест, обработку с помощью ИИ и веб-разработку, чтобы обычное место стало декорацией необычного вымышленного расследования.|Am combinat fotografiile unor locuri familiare cu editarea asistată de IA și dezvoltarea web, ca un loc obișnuit să devină decorul unei investigații fictive neobișnuite.
+introCreator4|Project C-26 reflects my interest in technology, creative storytelling, digital innovation and the possibilities of artificial intelligence.|پروژهٔ C-26 بازتاب علاقهٔ من به فناوری، داستان‌گویی خلاق، نوآوری دیجیتال و امکان‌های هوش مصنوعی است.|يعكس مشروع C-26 اهتمامي بالتقنية والسرد الإبداعي والابتكار الرقمي وإمكانات الذكاء الاصطناعي.|Проект C-26 отражает мой интерес к технологиям, творческому повествованию, цифровым новшествам и возможностям искусственного интеллекта.|Proiectul C-26 reflectă interesul meu pentru tehnologie, povestire creativă, inovație digitală și posibilitățile inteligenței artificiale.
+introCreator5|I hope the project sparks curiosity, imagination and critical thinking, and invites readers to consider how images and online information shape our perception of reality.|امیدوارم پروژه کنجکاوی، تخیل و اندیشهٔ نقادانه را برانگیزد و خوانندگان را به تأمل دربارهٔ تأثیر تصاویر و اطلاعات آنلاین بر درک واقعیت دعوت کند.|آمل أن يثير المشروع الفضول والخيال والتفكير النقدي، ويدعو القرّاء للتأمل في تأثير الصور والمعلومات على الإنترنت في فهمنا للواقع.|Я надеюсь, что проект пробудит любопытство, воображение и критическое мышление и поможет задуматься о влиянии изображений и сетевой информации на восприятие реальности.|Sper ca proiectul să stârnească curiozitatea, imaginația și gândirea critică și să-i invite pe cititori să reflecteze la felul în care imaginile și informațiile online ne modelează percepția realității.
+introCreator6|This is an independent creative and educational project. Thank you for visiting and exploring the investigation with me.|این طرحی خلاقانه و آموزشی و مستقل است. از اینکه سر زدید و پرونده را با من دنبال کردید سپاسگزارم.|هذا مشروع إبداعي وتعليمي مستقل. شكرًا لزيارتكم واستكشافكم التحقيق معي.|Это независимый творческий и образовательный проект. Спасибо, что заглянули и изучили дело вместе со мной.|Acesta este un proiect creativ și educațional independent. Îți mulțumesc că ai trecut pe aici și ai explorat dosarul împreună cu mine.

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { email, extension, profiles, repository, systems } from './experience.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const publicBase = 'https://dirminam.github.io/coventry-alien/';
@@ -28,17 +29,21 @@ const definitions = [
   ['Investigation Timeline',[]], ['College Research Activities',[4,7,10,11,14,20]], ['Human Behaviour and Culture',[5,9,18]],
   ['The Mysterious Cargo',[13,15]], ['The Secret Message',[17,19]], ['Photographic Archive',[]], ['The Departure',[21,2]],
   ['Theories and Unanswered Questions',[16,17]], ['Frequently Asked Questions',[]], ['Research Notes',[3,8,13]],
-  ['About Project C-26',[1]], ['Behind the Investigation',[13,2,3]]
+  ['About Project C-26',[1]], ['Behind the Investigation',[13,2,3]],
+  ['Ilex',[]], ['Venn',[]], ['Sorel',[]], ['Spacecraft',[]],
+  ['The Signal',[]], ['Technology Lab',[]], ['About the Creator',[]]
 ].map(([legacy,photos], index) => ({legacy, photos, id:slug(legacy), file:index ? 'pages/' + slug(legacy) + '.html' : 'index.html'}));
 const byId = Object.fromEntries(definitions.map(entry => [entry.id,entry]));
 const groups = [
-  ['groupCase',[0,1,2,3,7,13]], ['groupField',[4,5,6,8,9]], ['groupEvidence',[10,11,12,14]], ['groupProject',[18,16,15,17]]
+  ['navOverview',[0,1]], ['navInvestigation',[7,2,8,9,10,11,13,14]], ['navVisitors',[3,19,20,21,4]],
+  ['navTechnology',[22,24,5,6]], ['navPhotography',[12]], ['navResearch',[23,16,18,15]], ['navAbout',[17,25]]
 ];
 const related = [[7,12,18],[2,16,12],[3,6,13],[4,8,11],[3,9,16],[6,10,11],[2,10,13],[2,12,13],
-  [3,9,5],[8,11,14],[6,5,13],[3,5,14],[7,16,18],[2,6,14],[10,11,16],[17,12,18],[1,12,18],[18,15,12],[16,12,17]];
+  [3,9,5],[8,11,14],[22,6,13],[23,3,14],[7,16,18],[2,22,14],[10,11,16],[17,12,18],[1,12,18],[25,18,15],[16,12,25],
+  [3,4,20],[3,23,21],[3,22,19],[24,10,6],[11,20,18],[22,5,6],[17,18,16]];
 const sourcePhases = rows('phases.tsv');
 const sourcePhotos = rows('photos.tsv');
-const labels = rows('interface.psv');
+const labels = ['interface.psv','experience.psv','dossiers.psv','technology.psv'].flatMap(rows);
 const pageSummaries = rows('page-text.psv');
 const faqTexts = rows('faq.psv');
 const fieldNotes = rows('field-notes.psv');
@@ -47,7 +52,8 @@ const localPath = (locale, file) => (locale.code === 'en' ? '' : locale.code + '
 const canonical = (locale,entry) => publicBase + localPath(locale,entry.id === 'home' ? '' : entry.file);
 const phaseAnchor = phase => '#phase-' + pad(phase.id);
 const bdi = value => '<bdi dir="ltr">' + esc(value) + '</bdi>';
-const runtimeKeys = ['results','noResults','enterSearch','searchUnavailable','photosShown','zoomIn','zoomOut','phasesShown','expandPhases','collapsePhases','of'];
+const runtimeKeys = ['results','noResultsV3','enterSearch','searchUnavailable','photosShown','zoomIn','zoomOut','phasesShown','expandPhases','collapsePhases','of',
+  'resultAll','soundLabel','soundOff','soundOn','soundUnavailable','emailCopied','emailCopyFailed','cloakClear','cloakPartial','cargoShown','cargoClosed','signalCorrect','signalTry'];
 function matrix(rows, width, name){
   for(const [index,row] of rows.entries()) if(row.length !== width || row.some(cell => !cell.trim())) throw Error(name + ' row ' + (index + 1) + ' is incomplete');
 }
@@ -128,6 +134,7 @@ function build(locale, column){
   const timelineEntry = e(7);
   const homeEntry = e(0);
   const aboutEntry = e(17);
+  const creatorEntry = e(25);
   const renderer = (entry, missing=false) => {
     const index = indexFor[entry.id];
     const isHome = entry.id === 'home';
@@ -139,26 +146,30 @@ function build(locale, column){
     const route = (target, other=locale) => other.code === locale.code ? languagePath + target.file : rootPath + localPath(other,target.file);
     const link = (target, text=target.name, hash='') => '<a href="' + route(target) + hash + '">' + esc(text) + '</a>';
     const imagePath = (photo,full=false) => asset('images/' + (full ? 'full/' : '') + photo.file + '.webp');
-    const image = (photo,eager=false) => {
+    const mainImageSizes = '(max-width: 525px) 83vw, (max-width: 940px) 42vw, 400px';
+    const stripImageSizes = '(max-width: 525px) 37vw, (max-width: 940px) 28vw, 300px';
+    const image = (photo,eager=false,sizes=mainImageSizes) => {
       const [width,height] = photo.dimensions;
       const preview = asset('images/thumbs/' + photo.file + '.webp');
       const thumb = existsSync(path.join(root,'assets/images/thumbs',photo.file + '.webp'));
-      return '<img src="' + imagePath(photo) + '"' + (thumb ? ' srcset="' + preview + ' 360w, ' + imagePath(photo) + ' ' + width + 'w" sizes="(max-width: 525px) 92vw, (max-width: 940px) 42vw, 400px"' : '') +
+      return '<img src="' + imagePath(photo) + '"' + (thumb ? ' srcset="' + preview + ' 360w, ' + imagePath(photo) + ' ' + width + 'w" sizes="' + sizes + '"' : '') +
         ' width="' + width + '" height="' + height + '" alt="' + esc(photo.alt) + '" ' + (eager ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">';
     };
-    const figure = (number,eager=false) => {
+    const figure = (number,eager=false,sizes=mainImageSizes) => {
       const photo = photos[number-1];
-      return '<figure class="doc-photo"><a href="' + route(archiveEntry) + '#' + photo.id + '">' + image(photo,eager) +
+      return '<figure class="doc-photo"><a href="' + route(archiveEntry) + '#' + photo.id + '">' + image(photo,eager,sizes) +
         '</a><figcaption><span class="record-label">' + bdi(photo.id) + ' · ' + ui('edited') + '</span><br>' + esc(photo.caption) + '</figcaption></figure>';
     };
-    const photoStrip = list => '<div class="photo-strip">' + list.map(i => figure(i)).join('') + '</div>';
+    const photoStrip = list => '<div class="photo-strip">' + list.map(i => figure(i,false,stripImageSizes)).join('') + '</div>';
     const comparison = photo => {
       if(!photo.before) return '';
       if(!/^[a-z0-9-]+$/.test(photo.before) || !photo.beforeAlt) throw Error('Invalid comparison for ' + photo.id);
       const original = asset('images/comparisons/' + photo.before + '.webp');
       return '<details><summary>' + ui('compare') + '</summary><div class="comparison"><figure><a href="' + original + '"><img src="' + original +
         '" loading="lazy" alt="' + esc(photo.beforeAlt) + '"></a><figcaption>' + ui('before') + '</figcaption></figure><figure><a href="' + imagePath(photo,true) + '">' +
-        image(photo) + '</a><figcaption>' + ui('after') + '</figcaption></figure></div></details>';
+        image(photo) + '</a><figcaption>' + ui('after') + '</figcaption></figure></div><div class="slider-compare" hidden><div class="slider-frames"><img src="' +
+        original + '" loading="lazy" alt="' + esc(photo.beforeAlt) + '">' + image(photo) + '</div><label>' + ui('compare') +
+        '<input type="range" min="0" max="100" value="50"></label></div></details>';
     };
     const controls = (id, options) => '<select id="' + id + '">' + options.map(([value,text]) =>
       '<option value="' + value + '">' + esc(text) + '</option>').join('') + '</select>';
@@ -166,6 +177,7 @@ function build(locale, column){
       '<div class="tools" id="archive-controls" hidden><label>' + ui('photoSearch') + '<input type="search" id="photo-query" placeholder="' + ui('photoPlaceholder') + '"></label><label>' +
       ui('category') + controls('category',[['',t('allCategories')],...[...new Set(photos.map(photo => photo.category))].sort((a,b) => label('cat',a).localeCompare(label('cat',b),locale.lang)).map(category => [category,label('cat',category)])]) +
       '</label><label>' + ui('sort') + controls('photo-order',[['asc',t('earliest')],['desc',t('latest')]]) +
+      '</label><label>' + ui('photoView') + controls('photo-view',[['grid',t('photoGrid')],['index',t('photoIndex')]]) +
       '</label><button type="button" id="clear-archive">' + ui('reset') + '</button></div><p id="photo-count" class="result-count" role="status"></p><p id="photo-empty" hidden>' + ui('emptyArchive') +
       '</p><div class="archive-grid" id="archive-grid">' + photos.map(photo => {
         const phase = phases[photo.phase-1];
@@ -173,30 +185,38 @@ function build(locale, column){
           ui('enlarge') + ' · ' + esc(photo.name) + '">' + image(photo) + '</a><p class="record-label">' + bdi(photo.id) + ' · ' + esc(label('cat',photo.category)) +
           ' · ' + ui('editedShort') + '</p><h2>' + esc(photo.name) + '</h2><p class="location"><a href="' + route(timelineEntry) + phaseAnchor(phase) + '">' +
           ui('phase') + ' ' + num.format(phase.id) + ' · ' + esc(phase.name) + '</a><br>' + esc(photo.location) + '</p><p>' + esc(photo.caption) +
-          '</p><details><summary>' + ui('photoReport') + '</summary><p>' + esc(photo.report) + '</p></details>' + comparison(photo) + '</article>';
+          '</p><details><summary>' + ui('photoReport') + '</summary><p>' + esc(photo.report) + '</p><p>' +
+          link(entries[indexFor[phase.related]]) + '</p></details>' + comparison(photo) + '</article>';
       }).join('\n') + '</div><dialog id="lightbox" aria-labelledby="lightbox-title"><div class="light-tools"><strong id="lightbox-title"></strong><button type="button" id="close-view" autofocus>' +
       ui('close') + '</button></div><div class="image-stage" id="image-stage" tabindex="0" aria-label="' + ui('imageStage') + '"></div><div class="light-tools"><button type="button" id="previous-photo">' +
       ui('previousPhoto') + '</button><button type="button" id="next-photo">' + ui('nextPhoto') + '</button><button type="button" id="zoom" aria-pressed="false">' + ui('zoomIn') +
-      '</button><a id="full-link" target="_blank" rel="noopener">' + ui('fullFile') + '</a><span id="photo-position" role="status"></span></div></dialog>';
-    const timeline = () => '<p>' + ui('timelineIntro') + '</p><div class="tools" id="timeline-controls" hidden><label>' + ui('period') + controls('period',[
+      '</button><a id="full-link" target="_blank" rel="noopener">' + ui('fullFile') + '</a><a id="download-photo" download>' + ui('downloadPhoto') +
+      '</a><span id="photo-position" role="status"></span></div></dialog>';
+    const timeline = () => '<p>' + ui('sequenceIntro') + '</p><div class="tools" id="timeline-controls" hidden><label>' + ui('period') + controls('period',[
       ['',t('wholeDay')],...['Morning','Midday','Afternoon'].map(period => [period,label('period',period)])]) + '</label><button type="button" id="expand-phases">' +
       ui('expandPhases') + '</button><span id="phase-count" role="status"></span></div><ol class="phase-list" id="phase-list">' + phases.map(phase =>
-      '<li data-period="' + phase.period + '" id="' + phaseAnchor(phase).slice(1) + '"><details><summary><time class="phase-time" dir="ltr" datetime="' + phase.time + '">' +
-      phase.time + '</time> <span class="phase-heading">' + num.format(phase.id) + ' · ' + esc(phase.name) + '</span></summary><p>' + esc(phase.report) + '</p><p>' +
+      '<li data-period="' + phase.period + '" id="' + phaseAnchor(phase).slice(1) + '"><details><summary><span class="phase-time">' +
+      esc(label('period',phase.period)) + '</span> <span class="phase-heading">' + num.format(phase.id) + ' · ' + esc(phase.name) + '</span></summary><p>' + esc(phase.report) + '</p><p>' +
       link(entries[indexFor[phase.related]]) + '</p><ul class="phase-photos">' + photos.filter(photo => photo.phase === phase.id).map(photo => '<li><a href="' + route(archiveEntry) + '#' +
-      photo.id + '">' + image(photo) + '<span>' + bdi(photo.id) + ' · ' + esc(photo.name) + '</span></a></li>').join('') + '</ul></details></li>').join('\n') + '</ol>';
-    const home = () => '<div class="home-intro"><p class="standfirst">' + ui('homeStandfirst') + '</p>' + figure(1,true) + '<div class="home-brief"><p>' + ui('homeIntro') +
-      '</p><table class="case-table"><caption>' + ui('caseDetails') + '</caption><tbody>' + [
+      photo.id + '">' + image(photo) + '<span>' + bdi(photo.id) + ' · ' + esc(photo.name) + '</span></a></li>').join('') + '</ul><nav class="phase-adjacent" aria-label="' +
+      ui('adjacent') + '">' + [phases[phase.id-2],phases[phase.id]].map((other,i) => other ?
+        '<a href="' + phaseAnchor(other) + '">' + ui(i ? 'nextPhase' : 'previousPhase') + ' · ' + esc(other.name) + '</a>' : '').join('') +
+      '</nav></details></li>').join('\n') + '</ol>';
+    const table = () => '<table class="case-table case-summary"><caption>' + ui('caseDetails') + '</caption><tbody>' + [
         ['reference',bdi('C-26')],['storyDate','<time datetime="' + isoDate + '">' + ui('date') + '</time>'],['setting',ui('location')],
         ['expedition',ui('crew')],['archive',num.format(photos.length) + ' · ' + ui('editedPlural')],['status',ui('reconstruction')]
       ].map(([key,value]) => '<tr><th scope="row">' + ui(key) + '</th><td>' + value + '</td></tr>').join('') +
-      '</tbody></table><p class="start-links">' + link(timelineEntry) + ' · ' + link(archiveEntry) + '</p></div></div><section><h2>' + ui('overview') +
-      '</h2><ol class="overview">' + [[2,'Morning'],[10,'Midday'],[11,'Afternoon']].map(([i,period]) => '<li><strong>' + esc(label('period',period)) + '.</strong> ' +
-      ui('home' + period) + ' ' + link(e(i)) + '.</li>').join('') + '</ol></section><section><h2>' + ui('selectedRecords') + '</h2>' + photoStrip([13,16,17]) +
-      '</section><section><h2>' + ui('findings') + '</h2><p>' + ui('homeFindings') + '</p><p>' + link(e(14)) + ' · ' + link(e(18)) + '</p></section>';
+      '</tbody></table>';
+    const entryById = id => entries[indexFor[id]];
+    const phaseLink = id => link(timelineEntry, phases[id-1].name, phaseAnchor(phases[id-1]));
+    const extended = missing ? '' : extension({
+      entry,t,ui,esc,asset,href:id => route(entryById(id)),link:id => link(entryById(id)),
+      figure,strip:photoStrip,phaseLink,locale,table,photoCount:photos.length,phaseCount:phases.length,
+      routeCount:entries.length,editionCount:locales.length
+    });
     let main;
     if(missing) main = '<p>' + ui('missingText') + ' ' + link(homeEntry) + '.</p>';
-    else if(isHome) main = home();
+    else if(isHome || index >= 19) main = extended;
     else if(entry.id === archiveEntry.id) main = archive();
     else if(entry.id === timelineEntry.id) main = timeline();
     else if(entry.id === 'frequently-asked-questions') main = '<div class="faq">' + faq.map(([question,answer],i) => '<details id="faq-' + (i+1) + '"><summary>' + esc(question) + '</summary><p>' + esc(answer) + '</p></details>').join('') + '</div>';
@@ -208,10 +228,19 @@ function build(locale, column){
       main = '<div class="article-lead"><div>' + sections.slice(0,firstSection) + '</div>' + (first ? figure(first,true) : '') +
         '</div><div class="article-body">' + sections.slice(firstSection) + (notes[entry.id] ?
           '<section class="field-note"><h2>' + ui('fieldNote') + '</h2><p>' + esc(notes[entry.id]) + '</p></section>' : '') + '</div>' +
+        extended + (isAbout ? '<section id="privacy"><h2>' + ui('privacy') + '</h2><p>' + ui('privacyBody') + '</p><p>' +
+          link(creatorEntry,t('creatorLabel')) + '</p></section>' : '') +
         (rest.length ? '<section><h2>' + ui('additionalPhotos') + '</h2>' + photoStrip(rest) + '</section>' : '');
     }
     const sidebar = groups.map(([heading,indices]) => '<section><h2>' + ui(heading) + '</h2><ul>' + indices.map(i => '<li><a href="' + route(e(i)) +
       '"' + (entry.id === e(i).id ? ' aria-current="page"' : '') + '>' + esc(e(i).name) + '</a></li>').join('') + '</ul></section>').join('');
+    const navigation = '<nav class="mission-nav" aria-label="' + ui('mainNav') + '"><ul>' + groups.map(([heading,indices]) => {
+      if(indices.length === 1) return '<li><a href="' + route(e(indices[0])) + '"' + (index === indices[0] ? ' aria-current="page"' : '') +
+        '>' + ui(heading) + '</a></li>';
+      return '<li><details' + (indices.includes(index) ? ' class="current-group"' : '') + '><summary>' + ui(heading) +
+        '</summary><ul>' + indices.map(i => '<li><a href="' + route(e(i)) + '"' +
+        (index === i ? ' aria-current="page"' : '') + '>' + esc(e(i).name) + '</a></li>').join('') + '</ul></details></li>';
+    }).join('') + '</ul></nav>';
     const crumb = !isHome ? '<nav class="breadcrumbs" aria-label="' + ui('breadcrumbs') + '"><ol><li>' + link(homeEntry) + '</li><li aria-current="page">' + esc(entry.name) + '</li></ol></nav>' : '';
     const crosslinks = !missing && !isHome ? '<section class="related"><h2>' + ui('related') + '</h2><ul>' + related[index].map(i => '<li>' + link(e(i)) +
       '<span>' + esc(e(i).description) + '</span></li>').join('') + '</ul></section>' : '';
@@ -223,39 +252,75 @@ function build(locale, column){
     const description = entry.description + ' ' + t('fiction');
     const ogLocales = '<meta property="og:locale" content="' + locale.og + '">' + locales.filter(other => other !== locale).map(other =>
       '<meta property="og:locale:alternate" content="' + other.og + '">').join('');
+    const structured = {
+      '@context':'https://schema.org', '@type':isHome ? 'WebSite' : 'CreativeWork', name:heading, description,
+      url:canonical(locale,entry), inLanguage:locale.lang, genre:t('fiction'), image:publicBase+'assets/images/c26-social.png',
+      copyrightYear:2026, author:{'@type':'Person',name:'Nima Dirmina',url:canonical(locale,creatorEntry)}
+    };
     const meta = missing ? '<meta name="robots" content="noindex">' :
       '<link rel="canonical" href="' + canonical(locale,entry) + '">' + alternatives + '<meta property="og:title" content="' + esc(heading + ' | C-26') +
       '"><meta property="og:description" content="' + esc(description) + '"><meta property="og:type" content="' + (isHome ? 'website' : 'article') +
       '"><meta property="og:url" content="' + canonical(locale,entry) + '"><meta property="og:image" content="' + publicBase + 'assets/images/c26-social.png">' +
       '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="' + ui('socialAlt') +
-      '"><meta name="twitter:card" content="summary_large_image">' + ogLocales;
+      '"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(heading) +
+      '"><meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + publicBase +
+      'assets/images/c26-social.png">' + ogLocales + '<script type="application/ld+json">' +
+      JSON.stringify(structured).replace(/</g,'\\u003c') + '</script>';
     const selector = '<nav class="languages" aria-label="' + ui('languages') + '"><ul>' + locales.map(other => '<li><a href="' + route(entry,other) +
       '" lang="' + other.lang + '" hreflang="' + other.lang + '" dir="' + other.dir + '" data-language="' + other.code + '"' +
       (other.code === locale.code ? ' aria-current="true"' : '') + '>' + other.name + '</a></li>').join('') + '</ul></nav>';
     const searchIndex = locale.code === 'en' ? asset('js/search-index.js') : languagePath + 'search-index.js';
     const runtime = esc(JSON.stringify(Object.fromEntries(runtimeKeys.map(key => [key,t(key)]))));
-    return '<!doctype html>\n<html lang="' + locale.lang + '" dir="' + locale.dir + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
+    const preferences = '<div class="preferences" id="preferences"><label for="theme-select">' + ui('themeLabel') + '</label>' +
+      controls('theme-select',[['extraterrestrial',t('themeExtraterrestrial')],['dark',t('themeDark')],['archive',t('themeArchive')]]) +
+      '<button type="button" id="audio-toggle" aria-pressed="false" aria-label="' + ui('soundLabel') + ' · ' + ui('soundOff') + '">' + ui('soundOff') +
+      '</button><span class="sr-only" role="status" id="audio-status"></span></div>';
+    const featureScript = entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : '';
+    const fictionNotice = '<p class="disclosure"><strong>' + ui('fiction') + '</strong> ' + ui('disclosure') +
+      (isAbout ? '' : ' ' + link(aboutEntry,t('aboutLink')) + '.') + '</p>';
+    return '<!doctype html>\n<html lang="' + locale.lang + '" dir="' + locale.dir + '" data-theme="extraterrestrial"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>' +
       esc(heading + ' | C-26') + '</title><meta name="description" content="' + esc(description) + '">' + meta + '<link rel="icon" href="' + asset('icons/favicon.svg') +
-      '" type="image/svg+xml"><link rel="stylesheet" href="' + asset('css/archive.css') + '"><script defer src="' +
-      asset(missing && locale.code === 'en' ? 'js/error-page.js' : 'js/archive.js') + '"></script></head><body id="top" data-base="' + languagePath + '" data-language="' + locale.code + '" data-page="' + entry.id + '" data-search-index="' + searchIndex + '" data-ui="' + runtime +
+      '" type="image/svg+xml"><link rel="apple-touch-icon" href="' + asset('icons/mobile-192.png') + '"><link rel="manifest" href="' + rootPath +
+      'manifest.webmanifest"><meta name="theme-color" content="#0a1421"><script>document.documentElement.classList.add("js");try{const v=localStorage.getItem("c26-theme");if(["archive","dark","extraterrestrial"].includes(v))document.documentElement.dataset.theme=v}catch{}</script>' +
+      (isHome ? '<link rel="preload" as="image" href="' + imagePath(photos[0]) + '" imagesrcset="' +
+        asset('images/thumbs/'+photos[0].file+'.webp') + ' 360w, ' + imagePath(photos[0]) + ' ' + photos[0].dimensions[0] +
+        'w" imagesizes="' + mainImageSizes + '">' : '') +
+      '<link rel="stylesheet" href="' + asset('css/archive.css') + '"><link rel="stylesheet" href="' + asset('css/experience.css') + '"><script defer src="' +
+      asset(missing && locale.code === 'en' ? 'js/error-page.js' : 'js/archive.js') + '"></script>' +
+      (featureScript ? '<script defer src="' + asset('js/'+featureScript) + '"></script>' : '') + '</head><body id="top" data-base="' + languagePath + '" data-language="' + locale.code + '" data-page="' + entry.id + '" data-search-index="' + searchIndex + '" data-worker="' + rootPath + 'sw.js" data-ui="' + runtime +
       '"><a class="skip" href="#main">' + ui('skip') + '</a><div class="site"><header class="masthead"><div class="mast-line"><a class="identity" href="' + route(homeEntry) + '"><img src="' +
       asset('icons/c26.svg') + '" width="60" height="60" alt=""><span><strong>' + ui('identity') + ' ' + bdi('C-26') + '</strong><small>' + ui('subtitle') +
-      '</small></span></a><p class="mast-date">' + ui('place') + '<br><time datetime="' + isoDate + '">' + ui('date') + '</time></p></div>' + selector + '</header>' +
-      '<div class="toolbar"><button type="button" id="nav-toggle" aria-expanded="false" aria-controls="section-nav" hidden>' + ui('sections') + '</button><nav aria-label="' + ui('quick') + '">' +
+      '</small></span></a>' + preferences + '</div><div class="language-strip">' + selector + '<p class="mast-date">' + ui('place') +
+      ' <span aria-hidden="true">·</span> <time datetime="' + isoDate + '">' + ui('date') + '</time></p></div></header><div class="navigation-bar">' + navigation +
+      '<div class="toolbar"><button type="button" id="nav-toggle" aria-expanded="false" aria-controls="section-nav">' + ui('sections') + '</button><nav aria-label="' + ui('quick') + '">' +
       [[0,'shortHome'],[7,'shortTimeline'],[12,'shortArchive'],[17,'shortAbout']].map(([i,key]) => link(e(i),t(key))).join('') +
-      '</nav><form id="site-search" role="search" hidden><label class="sr-only" for="site-query">' + ui('searchLabel') + '</label><input type="search" id="site-query" required placeholder="' +
-      ui('searchPlaceholder') + '"><button type="submit">' + ui('search') + '</button></form></div><section id="search-panel" aria-labelledby="search-heading" hidden><div class="search-head"><h2 id="search-heading" tabindex="-1">' +
-      ui('searchResults') + '</h2><button type="button" id="close-search">' + ui('closeSearch') + '</button></div><p id="search-count" role="status"></p><ul id="search-results"></ul></section>' +
+      '</nav><form id="site-search" role="search"><label class="sr-only" for="site-query">' + ui('searchLabel') + '</label><input type="search" id="site-query" list="search-suggestions" required placeholder="' +
+      ui('searchPlaceholder') + '"><button type="submit">' + ui('search') + '</button></form></div></div><section id="search-panel" aria-labelledby="search-heading" hidden><div class="search-head"><h2 id="search-heading" tabindex="-1">' +
+      ui('searchResults') + '</h2><button type="button" id="close-search">' + ui('closeSearch') + '</button></div><label class="search-filter">' + ui('searchCategory') +
+      controls('search-category',[['',t('resultAll')]]) + '</label><p id="search-count" role="status"></p><ul id="search-results"></ul></section><datalist id="search-suggestions"></datalist>' +
       '<div class="layout"><nav id="section-nav" class="sidebar" aria-label="' + ui('investigationSections') + '">' + sidebar + '</nav><main id="main" tabindex="-1">' + crumb +
-      '<p class="disclosure"><strong>' + ui('fiction') + '</strong> ' + ui('disclosure') + (isAbout ? '' : ' ' + link(aboutEntry, t('aboutLink')) + '.') + '</p><h1>' + esc(heading) +
-      '</h1>' + (!isHome && !missing ? '<p class="deck">' + esc(entry.description) + '</p>' : '') + main + crosslinks + steps + '</main></div><footer><div><p>' + ui('footer') +
-      '</p><p>' + ui('creatorBy') + ' ' + link(aboutEntry,t('creatorName'),'#about-the-creator') + '</p></div><a href="#top">' + ui('backTop') + '</a></footer></div></body></html>';
+      fictionNotice + (isHome ? '' : '<h1>' + esc(heading) + '</h1>') + (!isHome && !missing ? '<p class="deck">' + esc(entry.description) + '</p>' : '') +
+      main + crosslinks + steps + '</main></div><footer><div class="footer-main"><img src="' + asset('icons/c26.svg') +
+      '" width="52" height="52" alt=""><div><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
+      ui('identity') + ' C-26</bdi></p></div></div><p>' + ui('footer') + ' ' + ui('disclosure') + '</p><nav aria-label="' +
+      ui('quick') + '">' + link(creatorEntry,t('creatorLabel')) + link(aboutEntry) + '<a href="mailto:' + email + '">' + ui('contact') +
+      '</a><a href="' + repository + '">' + ui('repository') + '</a>' + link(aboutEntry,t('privacy'),'#privacy') + '<a href="#top">' +
+      ui('backTop') + '</a></nav></footer></div></body></html>';
   };
   for(const entry of entries) write(localPath(locale,entry.file),renderer(entry));
   write(localPath(locale,'404.html'),renderer({id:'missing',file:'404.html',name:t('missingTitle'),description:t('missingText')},true));
   const removeMarkup = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
-  const headings = entries.map(entry => ({title:entry.id === 'home' ? title : entry.name,text:entry.description,kind:t('resultArticle'),href:entry.file,
-    keywords:removeMarkup((article[entry.id] || (entry.id === 'home' ? t('homeStandfirst') + ' ' + t('homeIntro') + ' ' + t('homeFindings') : '')) + ' ' + (notes[entry.id] || ''))}));
+  const keywords = id => {
+    if(profiles[id]) return ['assignment','behaviour','communications','equipment','observation','relationships'].map(field => t(id+'.'+field)).join(' ');
+    if(id === 'technology-lab' || id === 'spacecraft') return systems.flatMap(system => ['title','fiction','science'].map(field => t(system+'.'+field))).join(' ');
+    if(id === 'the-signal') return [t('signalFiction'), t('signalInstruction'), t('signalText')].join(' ');
+    if(id === 'about-the-creator') return [...Array.from({length:6},(_,i) => t('introCreator'+(i+1))),t('creatorRole'),email].join(' ');
+    if(id === 'home') return [t('homeStandfirst'), t('homeIntro'), t('homeFindings')].join(' ');
+    return article[id] || '';
+  };
+  const headings = entries.map(entry => ({title:entry.id === 'home' ? title : entry.name,text:entry.description,
+    kind:t(profiles[entry.id] ? 'resultProfile' : ['spacecraft','the-signal','technology-lab'].includes(entry.id) ? 'resultExperience' : 'resultArticle'),
+    href:entry.file, keywords:removeMarkup(keywords(entry.id) + ' ' + (notes[entry.id] || ''))}));
   const searchEntries = [
     ...headings,
     ...phases.map(phase => ({title:t('phase') + ' ' + num.format(phase.id) + ' · ' + phase.name,text:phase.report,keywords:label('period',phase.period),kind:t('resultPhase'),href:timelineEntry.file + phaseAnchor(phase)})),
