@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /coventry-alien/
+Sitemap: https://dirminam.github.io/coventry-alien/sitemap.xml
