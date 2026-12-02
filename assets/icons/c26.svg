@@ -1,10 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
-  <rect x="2" y="2" width="68" height="68" rx="5" fill="#193b30" stroke="#e8d4a4" stroke-width="2"/>
-  <g fill="none" stroke="#eee1bd" stroke-width="1.6">
-    <circle cx="36" cy="28" r="16"/>
-    <ellipse cx="36" cy="29" rx="23" ry="7" transform="rotate(-19 36 29)"/>
-    <path d="M16 46h40"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <rect x="2" y="2" width="76" height="76" rx="5" fill="#193b30" stroke="#ccb57b" stroke-width="1.8"/>
+  <g fill="none" stroke="#f4e6bf" stroke-width="1.5">
+    <circle cx="40" cy="33" r="16"/>
+    <ellipse cx="40" cy="33" rx="7" ry="16"/>
+    <path d="M24 33h32m-29-9c7 5 19 5 26 0m-26 18c7-5 19-5 26 0"/>
+    <path d="M66 22C61 13 11 35 13 43c2 9 53-11 54-19" stroke="#d8bf79" stroke-width="2"/>
+    <path d="M14 56h52" stroke="#ccb57b"/>
   </g>
-  <g fill="#eee1bd"><circle cx="30" cy="27" r="2"/><circle cx="37" cy="24" r="2"/><circle cx="43" cy="20" r="2"/></g>
-  <text x="36" y="60" fill="#eee1bd" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="13" letter-spacing="1.5">C-26</text>
+  <g fill="#f5e2a6"><circle cx="20" cy="36" r="2.5"/><circle cx="55" cy="35" r="2.5"/><circle cx="66" cy="22" r="2.5"/></g>
+  <g fill="none" stroke="#f4e6bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 63a4 4 0 1 0 0 6m4-3h5m5-3c8-4 8 3 1 6h7m10-7c-7-2-8 9-3 9 5 0 5-7-1-6"/>
+  </g>
 </svg>

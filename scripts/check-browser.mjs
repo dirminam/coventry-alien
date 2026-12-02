@@ -6,137 +6,269 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.C26_PLAYWRIGHT || 'playwright');
 const base = process.argv[2] || 'http://127.0.0.1:8126/coventry-alien/';
-const output = fileURLToPath(new URL('../qa-output/', import.meta.url));
-await mkdir(output, { recursive:true });
+const screenshotMode = process.argv[2] ? 'live' : 'local';
+const output = fileURLToPath(new URL('../qa-output/stage-2-' + screenshotMode + '/',import.meta.url));
+await mkdir(output,{recursive:true});
 let server;
-if (!process.argv[2]) {
-  process.env.C26_PORT = '8126';
-  ({ server } = await import('./serve.mjs'));
-  if (!server.listening) await new Promise((resolve, reject) => server.once('listening',resolve).once('error',reject));
-}
-const errors = [];
 let browser;
-try {
-  browser = await chromium.launch({ executablePath:process.env.C26_BROWSER || undefined });
-  const pages = [...(await (await fetch(base + 'sitemap.xml')).text()).matchAll(/<loc>(.*?)<\/loc>/g)]
-    .map(match => base + new URL(match[1]).pathname.split('/coventry-alien/')[1]);
-  assert.equal(pages.length,18);
-  const anchors = new Map();
-  const urls = new Set();
-  const observe = page => {
-    page.on('pageerror',error => errors.push(error.message));
-    page.on('console',message => { if(message.type() === 'error') errors.push(message.text()); });
-  };
-  for (const [width,height,label] of [[1440,1000,'desktop'],[820,1180,'tablet'],[390,844,'mobile']]) {
-    const page = await browser.newPage({ viewport:{width,height} });
-    observe(page);
-    for (const url of pages) {
-      assert.equal((await page.goto(url)).status(),200,url);
-      assert.equal(await page.locator('main h1').count(),1,url);
-      assert.equal(await page.locator('html').getAttribute('lang'),'en-GB');
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),label + ' overflow: ' + url);
-      if (url === base || url.endsWith('photographic-archive.html')) {
-        await page.screenshot({ path:output + label + (url === base ? '-home.png' : '-archive.png') });
-      }
-      if (label !== 'desktop') continue;
-      const data = await page.evaluate(async () => {
-        const images = [...document.images];
-        for(const image of images) image.loading = 'eager';
-        await Promise.all(images.map(image => image.decode()));
-        return {
-          ids:[...document.querySelectorAll('[id]')].map(item => item.id),
-          urls:[...document.querySelectorAll('a[href],link[href],script[src],img[src]')]
-            .filter(item => !item.matches('[rel=canonical]')).map(item => item.href || item.src),
-          missingAlt:images.filter(image => !image.hasAttribute('alt')).length
-        };
+const editions = {
+  en:{lang:'en-GB',dir:'ltr',query:'Ilex',hit:'the-three-visitors'},
+  fa:{lang:'fa',dir:'rtl',query:'ايلكس',hit:'the-three-visitors'},
+  ar:{lang:'ar',dir:'rtl',query:'ايلكس',hit:'the-three-visitors'},
+  ru:{lang:'ru',dir:'ltr',query:'Илекс',hit:'the-three-visitors'},
+  ro:{lang:'ro',dir:'ltr',query:'incarcatura',hit:'the-mysterious-cargo'}
+};
+const localeOf = relative => Object.keys(editions).find(code => code !== 'en' && relative.startsWith(code + '/')) || 'en';
+const deployBase = 'https://dirminam.github.io/coventry-alien/';
+const asLocal = url => base + url.slice(deployBase.length);
+const widths = [[1440,1000,'desktop'],[820,1180,'tablet'],[390,844,'mobile']];
+const fail = [];
+const files = new Set(['sitemap.xml','robots.txt','assets/images/c26-social.png'].map(file => base + file));
+const fragments = new Set();
+const external = new Set();
+const allIds = new Map();
+const metrics = [];
+let navigations = 0;
+
+function monitor(page){
+  page.on('pageerror',error => fail.push(error.message + ' — ' + page.url()));
+  page.on('console',message => { if(message.type() === 'error') fail.push(message.text() + ' — ' + page.url()); });
+}
+function wrapHref(url){
+  const parsed = new URL(url);
+  const fragment = parsed.hash;
+  parsed.hash = '';
+  files.add(parsed.href);
+  if(fragment) fragments.add(url);
+}
+function numbers(value){
+  return [...value.matchAll(/[\p{Nd}]+/gu)].map(match => Number(match[0].replace(/[٠-٩۰-۹]/g,digit => String(digit.codePointAt(0)&15))));
+}
+async function inspect(page,url,label){
+  const code = localeOf(url.slice(base.length));
+  const edition = editions[code];
+  const response = await page.goto(url,{waitUntil:'domcontentloaded'});
+  assert.equal(response.status(),200,url);
+  await page.locator('#site-search').waitFor({state:'visible'});
+  navigations++;
+  const layout = await page.evaluate(() => {
+    const sidebar = document.querySelector('#section-nav');
+    const main = document.querySelector('main');
+    return {
+      width:innerWidth, scroll:document.documentElement.scrollWidth, lang:document.documentElement.lang, dir:document.documentElement.dir,
+      menu:!sidebar.hidden, mainX:main.getBoundingClientRect().x, sideX:sidebar.getBoundingClientRect().x,
+      heading:document.querySelector('main h1')?.innerText || ''
+    };
+  });
+  assert.equal(layout.lang,edition.lang,url);
+  assert.equal(layout.dir,edition.dir,url);
+  assert.ok(layout.heading,url);
+  assert.ok(layout.scroll<=layout.width,label+' horizontal overflow '+url);
+  if (label !== 'mobile') {
+    assert.ok(layout.menu,url);
+    assert.equal(layout.sideX > layout.mainX,edition.dir === 'rtl',url);
+  } else assert.equal(layout.menu,false,url);
+  const relative = url.slice(base.length);
+  if(relative === '' || relative === code + '/' || relative.endsWith('photographic-archive.html')){
+    if (label === 'mobile' || label === 'desktop') {
+      const archive = relative.endsWith('.html');
+      await page.evaluate(async () => {
+        const image = document.querySelector('main img');
+        if(image){ image.loading = 'eager'; await image.decode(); }
       });
-      assert.equal(data.missingAlt,0,url);
-      assert.equal(new Set(data.ids).size,data.ids.length,url);
-      anchors.set(url,data.ids);
-      data.urls.filter(url => url.startsWith(base)).forEach(url => urls.add(url));
+      await page.screenshot({path:output + code + '-' + label + (archive ? '-archive.png' : '-home.png')});
+      if(!archive && label === 'mobile') metrics.push(await page.evaluate(() => {
+        const image = document.querySelector('.home-intro img');
+        const assets = performance.getEntriesByType('resource');
+        return {locale:document.documentElement.lang, requests:assets.length,
+          assetKB:Math.round(assets.reduce((total,entry) => total + entry.encodedBodySize,0)/1024),
+          hero:new URL(image.currentSrc).pathname.split('/').slice(-2).join('/'),
+          heroKB:Math.round((assets.find(entry => entry.name === image.currentSrc)?.encodedBodySize || 0)/1024)};
+      }));
     }
-    await page.close();
   }
-  const files = new Set();
-  let fragments = 0;
-  for(const url of urls){
-    const reference = new URL(url);
-    const id = reference.hash.slice(1);
-    reference.hash = '';
-    if (id) {
-      fragments++;
-      assert.ok(anchors.get(reference.href)?.includes(id),'Broken anchor: ' + url);
-    }
-    files.add(reference.href);
+  if(label!=='desktop') return;
+  const data = await page.evaluate(() => {
+    const ims = [...document.querySelectorAll('img')];
+    return {
+      canonical:document.querySelector('[rel=canonical]')?.href,
+      alternates:[...document.querySelectorAll('[rel=alternate][hreflang]')].map(item => [item.hreflang,item.href]),
+      refs:[...document.querySelectorAll('a[href],link[href],script[src],img[src]')].filter(item => !item.matches('[rel=canonical],[rel=alternate]')).map(item => item.href || item.src),
+      ids:[...document.querySelectorAll('[id]')].map(item => item.id),
+      switches:[...document.querySelectorAll('.languages a')].map(item => [item.dataset.language,item.href,item.getAttribute('aria-current')]),
+      meta:document.querySelector('meta[name=description]')?.content || '',
+      emptyAlts:ims.filter(item => !item.hasAttribute('alt') || (!item.closest('.identity') && !item.alt.trim())).length,
+      captions:document.querySelectorAll('main figcaption').length,
+      images:ims.length,
+      text:document.querySelector('main').innerText
+    };
+  });
+  assert.equal(asLocal(data.canonical),url);
+  assert.equal(data.alternates.length,6,url);
+  assert.deepEqual(data.alternates.map(item => item[0]),[...Object.values(editions).map(value=>value.lang),'x-default'],url);
+  assert.equal(data.switches.length,5,url);
+  assert.equal(data.switches.filter(item => item[2] === 'true')[0][0],code,url);
+  assert.ok(data.meta.length>26,url);
+  assert.equal(data.emptyAlts,0,url);
+  assert.equal(data.ids.length,new Set(data.ids).size,url);
+  if(code==='fa' || code==='ar') assert.match(data.text,/\p{Script=Arabic}/u,url);
+  if(code==='ru') assert.match(data.text,/\p{Script=Cyrillic}/u,url);
+  if(code!=='en') assert.doesNotMatch(data.text,/Educational fiction|Additional photographic records|Related articles|Photographic Archive/,url);
+  allIds.set(url,data.ids);
+  if(url.endsWith('/')) allIds.set(url+'index.html',data.ids);
+  for(const value of data.refs){
+    if(value.startsWith(base)) wrapHref(value);
+    else if(/^https?:/.test(value)) external.add(value);
   }
-  for (const url of files) assert.equal((await fetch(url,{method:'HEAD'})).status,200,url);
-  const page = await browser.newPage({ viewport:{width:390,height:844} });
-  observe(page);
-  await page.goto(base);
+  if(relative.endsWith('photographic-archive.html')){
+    const count = await page.locator('.archive-item').count();
+    assert.equal(count,21,url);
+    if(code === 'en') await page.locator('.archive-item img').evaluateAll(async images => {
+      images.forEach(image => { image.loading = 'eager'; });
+      await Promise.all(images.map(image => image.decode()));
+    });
+  }
+}
+async function search(page,query){
+  const input = page.locator('#site-query');
+  await input.fill(query);
+  await input.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#search-count').textContent.trim().length>0);
+}
+async function testFeatures(code,edition){
+  const locale = base + (code === 'en' ? '' : code+'/');
+  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  monitor(page);
+  await page.goto(locale);
   await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.textContent),'Skip to content');
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('href')),'#main');
   await page.keyboard.press('Enter');
   assert.equal(new URL(page.url()).hash,'#main');
   await page.locator('#nav-toggle').click();
-  assert.ok(await page.locator('#section-nav').isVisible());
-  await page.locator('#nav-toggle').click();
-  assert.ok(await page.locator('#section-nav').isHidden());
-  await page.locator('#site-query').fill('xyzzy999');
-  await page.locator('#site-query').press('Enter');
-  assert.equal(await page.locator('#search-count').textContent(),'No matching records.');
-  await page.locator('#close-search').click();
-  assert.equal(await page.evaluate(() => document.activeElement.id),'site-query');
-  await page.locator('#site-query').fill('C26-17');
-  await page.locator('#site-query').press('Enter');
-  await page.locator('#search-results a').first().click();
-  assert.equal(new URL(page.url()).hash,'#C26-17');
-  await page.locator('#category').selectOption('Spacecraft');
-  assert.equal(await page.locator('#photo-count').textContent(),'5 photographs shown');
-  await page.locator('#photo-order').selectOption('desc');
-  assert.equal(await page.locator('.archive-item:visible').first().getAttribute('id'),'C26-21');
-  const first = page.locator('.archive-item:visible .enlarge').first();
-  await first.focus();
-  await page.keyboard.press('Enter');
-  assert.ok(await page.locator('dialog').isVisible());
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.locator('#photo-position').textContent(),'2 of 5');
-  await page.locator('#previous-photo').click();
-  assert.equal(await page.locator('#photo-position').textContent(),'1 of 5');
-  assert.ok(await page.locator('#full-link').getAttribute('href'));
-  assert.ok(await page.locator('#image-stage img').evaluate(image => image.decode().then(() => image.naturalWidth >= 1086)));
-  await page.locator('#zoom').click();
-  assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'),'true');
+  await page.locator('#section-nav a').first().focus();
   await page.keyboard.press('Escape');
-  assert.ok(await first.evaluate(item => item === document.activeElement));
-  await page.locator('#clear-archive').click();
-  await page.locator('#photo-query').fill('collaboration');
-  assert.equal(await page.locator('#photo-count').textContent(),'1 photograph shown');
-  await page.locator('.archive-item:visible summary').click();
-  assert.ok(await page.locator('.archive-item:visible details').evaluate(item => item.open));
-  await page.locator('.archive-item:visible .location a').click();
-  assert.equal(new URL(page.url()).hash,'#phase-14');
-  assert.ok(await page.locator('#phase-14 details').evaluate(item => item.open));
-  await page.locator('#period').selectOption('Midday');
-  assert.equal(await page.locator('#phase-count').textContent(),'2 phases shown');
-  await page.locator('#expand-phases').click();
-  assert.equal(await page.locator('.phase-list > li:visible details[open]').count(),2);
-  await page.locator('#expand-phases').click();
-  assert.equal(await page.locator('.phase-list > li:visible details[open]').count(),0);
-  await page.goto(base + 'pages/frequently-asked-questions.html');
-  await page.locator('.faq summary').first().focus();
+  assert.ok(await page.locator('#section-nav').isHidden(),code);
+  assert.equal(await page.evaluate(() => document.activeElement.id),'nav-toggle',code);
+  await search(page,edition.query);
+  assert.ok(await page.locator('#search-results a[href*='+edition.hit+']').count() > 0,code);
+  await page.locator('#close-search').click();
+  await search(page,'xyzzy999');
+  assert.equal(await page.locator('#search-results li').count(),0,code);
+  await page.locator('#close-search').click();
+  await search(page,'C26-17');
+  await page.locator('#search-results a[href$="#C26-17"]').first().click();
+  assert.ok(page.url().endsWith('/photographic-archive.html#C26-17'),code);
+  await page.locator('#category').selectOption('Spacecraft');
+  assert.equal(await page.locator('.archive-item:visible').count(),5,code);
+  assert.deepEqual(numbers(await page.locator('#photo-count').textContent()),[5],code);
+  await page.locator('#photo-order').selectOption('desc');
+  const imageLink = page.locator('.archive-item:visible .enlarge').first();
+  assert.equal(await page.locator('.archive-item:visible').first().getAttribute('id'),'C26-21');
+  await imageLink.focus();
   await page.keyboard.press('Enter');
-  assert.ok(await page.locator('.faq details').first().evaluate(item => item.open));
-  await page.getByRole('link',{name:'Back to top'}).click();
-  assert.equal(new URL(page.url()).hash,'#top');
-  await page.locator('.steps a').last().click();
-  assert.ok(page.url().endsWith('research-notes.html'));
-  assert.deepEqual(errors,[]);
-  assert.equal((await page.goto(base + 'missing/deeper/page.html')).status(),404);
-  assert.equal(await page.locator('main h1').textContent(),'Page not found');
-  await page.locator('main').getByRole('link',{name:'Home'}).click();
-  assert.ok(page.url() === base || page.url() === base + 'index.html');
-  console.log('Passed 18 pages at 3 viewports, ' + files.size + ' internal resources and ' + fragments + ' fragment links.');
-  console.log('Passed search, navigation, archive controls and full-resolution zoom, timeline, FAQ, adjacent links, back-to-top and custom 404.');
+  assert.ok(await page.locator('dialog').isVisible(),code);
+  await page.keyboard.press(edition.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+  assert.deepEqual(numbers(await page.locator('#photo-position').textContent()),[2,5],code);
+  await page.locator('#previous-photo').click();
+  assert.deepEqual(numbers(await page.locator('#photo-position').textContent()),[1,5],code);
+  assert.ok(await page.locator('#image-stage img').evaluate(image => image.decode().then(() => image.naturalWidth >= 1086)),code);
+  await page.locator('#zoom').click();
+  assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'),'true',code);
+  await page.locator('#zoom').click();
+  await page.locator('#image-stage').evaluate(stage => {
+    const bounds = stage.getBoundingClientRect();
+    const touch = (identifier,x) => new Touch({identifier,target:stage,clientX:bounds.left+x,clientY:bounds.top+120});
+    const dispatch = (type,touches) => stage.dispatchEvent(new TouchEvent(type,{touches,bubbles:true,cancelable:true}));
+    dispatch('touchstart',[touch(1,90),touch(2,160)]);
+    dispatch('touchmove',[touch(1,65),touch(2,185)]);
+    dispatch('touchend',[]);
+  });
+  assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'),'true',code);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement.matches('.enlarge'));
+  await page.locator('#clear-archive').click();
+  await page.locator('#photo-query').fill('xyzzy999');
+  assert.ok(await page.locator('#photo-empty').isVisible(),code);
+  await page.locator('#photo-query').fill('C26-17');
+  assert.equal(await page.locator('.archive-item:visible').count(),1,code);
+  await page.locator('.archive-item:visible summary').click();
+  await page.locator('.archive-item:visible .location a').click();
+  assert.ok(page.url().endsWith('#phase-14'),code);
+  assert.ok(await page.locator('#phase-14 details').evaluate(element=>element.open),code);
+  await page.locator('#period').selectOption('Midday');
+  assert.equal(await page.locator('.phase-list > li:visible').count(),2,code);
+  await page.locator('#expand-phases').click();
+  assert.equal(await page.locator('.phase-list > li:visible details[open]').count(),2,code);
+  await page.goto(locale+'pages/frequently-asked-questions.html#faq-2');
+  await page.waitForFunction(() => document.querySelector('#faq-2').open);
+  await page.locator('footer a[href$="#about-the-creator"]').click();
+  assert.ok(await page.locator('#about-the-creator').isVisible(),code);
+  const next = Object.keys(editions)[(Object.keys(editions).indexOf(code)+1)%5];
+  await page.locator('.languages [data-language='+next+']').click();
+  assert.ok(page.url().endsWith('about-project-c-26.html#about-the-creator'),code);
+  assert.equal(await page.locator('html').getAttribute('lang'),editions[next].lang,code);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('c26-language')),next,code);
+  await page.goto(base);
+  if(next!=='en') await page.waitForURL(base+next+'/');
+  await page.goto(locale+'index.html');
+  assert.equal(await page.locator('html').getAttribute('lang'),edition.lang,code);
+  await page.close();
+}
+try {
+  if(!process.argv[2]){
+    process.env.C26_PORT = '8126';
+    ({server} = await import('./serve.mjs'));
+    if(!server.listening) await new Promise((resolve,reject)=>server.once('listening',resolve).once('error',reject));
+  }
+  const sitemap = await (await fetch(base+'sitemap.xml')).text();
+  const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>asLocal(match[1]));
+  assert.equal(routes.length,95);
+  assert.equal(routes.length,new Set(routes).size);
+  assert.equal((sitemap.match(/<xhtml:link /g)||[]).length,95*6);
+  browser = await chromium.launch({executablePath:process.env.C26_BROWSER || undefined});
+  for(const [width,height,label] of widths){
+    const page = await browser.newPage({viewport:{width,height},hasTouch:label==='mobile',isMobile:label==='mobile'});
+    monitor(page);
+    for(const url of routes) await inspect(page,url,label);
+    await page.close();
+  }
+  for(const href of fragments){
+    const url = new URL(href);
+    const id = url.hash.slice(1);
+    url.hash = '';
+    assert.ok(allIds.get(url.href)?.includes(id),'Broken fragment: '+href);
+  }
+  const archiveSizes = ['full/','','thumbs/'];
+  const englishArchive = await (await fetch(base+'pages/photographic-archive.html')).text();
+  const fullPhotoFiles = [...englishArchive.matchAll(/href="\.\.\/assets\/images\/full\/([^"]+)"/g)].map(match=>match[1]);
+  assert.equal(fullPhotoFiles.length,21);
+  for(const prefix of archiveSizes) for(const filename of fullPhotoFiles) files.add(base+'assets/images/'+prefix+filename);
+  for(const code of Object.keys(editions)) files.add(code==='en' ? base+'assets/js/search-index.js' : base+code+'/search-index.js');
+  const fileList = [...files];
+  for(let i=0;i<fileList.length;i+=8) await Promise.all(fileList.slice(i,i+8).map(async url => {
+    assert.equal((await fetch(url,{method:'HEAD'})).status,200,url);
+  }));
+  await Promise.all([...external].map(async url => {
+    const response = await fetch(url,{signal:AbortSignal.timeout(20000)});
+    assert.ok(response.ok,url+' returned '+response.status);
+  }));
+  for(const [code,edition] of Object.entries(editions)) await testFeatures(code,edition);
+  assert.deepEqual(fail,[]);
+  const page = await browser.newPage();
+  assert.equal((await page.goto(base+'no-such/page.html')).status(),404);
+  for(const [code,edition] of Object.entries(editions)){
+    const exact = base+(code==='en'?'':code+'/')+'404.html';
+    assert.equal((await page.goto(exact)).status(),200);
+    assert.equal(await page.locator('html').getAttribute('lang'),edition.lang);
+  }
+  for(const [code,edition] of Object.entries(editions).filter(([code]) => code!=='en')){
+    const missing = base+code+'/no-such/page.html';
+    assert.equal((await page.goto(missing)).status(),404);
+    await page.locator('html[lang="'+edition.lang+'"]').waitFor();
+    assert.equal(page.url(),missing);
+  }
+  console.log(JSON.stringify({routes:routes.length,viewportChecks:navigations,internalResources:files.size,fragmentLinks:fragments.size,externalLinks:[...external],photos:fullPhotoFiles.length,metrics},null,2));
+  console.log('Passed localized search, equivalent-page switching and saved preference, mobile navigation, filters, keyboard zoom/navigation, timeline, FAQ, creator links and error pages.');
 } finally {
   await browser?.close();
   server?.close();

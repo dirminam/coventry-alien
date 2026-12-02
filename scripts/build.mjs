@@ -1,175 +1,273 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const publicBase = 'https://dirminam.github.io/coventry-alien/';
 const read = name => readFileSync(path.join(root, name), 'utf8').trim();
 const write = (name, data) => {
   const file = path.join(root, name);
-  mkdirSync(path.dirname(file), { recursive: true });
+  mkdirSync(path.dirname(file), { recursive:true });
   writeFileSync(file, data + '\n');
 };
-const slug = string => string.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const escape = string => String(string).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
-const rows = file => read('content/' + file).split(/\r?\n/).map(row => row.split('|'));
-const pad = number => String(number).padStart(2, '0');
-const title = 'The Coventry College Alien Mystery';
-const publicBase = 'https://dirminam.github.io/coventry-alien/';
-const entries = [
-  ['Home','The case at a glance',[1,13,17]], ['The Discovery','How a familiar street became the setting for an unfamiliar event.',[1,3]],
-  ['The Arrival','The approach, the rooftop transfer and the first disappearance.',[2,3]], ['The Three Visitors','Field roles and the work of Ilex, Venn and Sorel.',[15,16]],
-  ['Extraterrestrial Biology','Fictional anatomy, communication and one anonymous scan.',[12]], ['Extraterrestrial Technology','Instruments, propulsion, field power and the printer trial.',[6,19]],
-  ['Optical Cloaking Technology','Three states of the cloak and the problem of reading reflected light.',[8,13]], ['Investigation Timeline','Twenty reconstructed phases from first approach to unanswered questions.',[]],
-  ['College Research Activities','Fieldwork across the grounds, library, corridors and façade.',[4,7,10,11,14,20]], ['Human Behaviour and Culture','The crew read everyday habits and shared spaces.',[5,9,18]],
-  ['The Mysterious Cargo','A suspended container and two readings of its role.',[13,15]], ['The Secret Message','A transcription and analysis of the collaboration poster.',[17,19]],
-  ['Photographic Archive','Browse and enlarge all 21 AI-edited photographs.',[]], ['The Departure','The return to the roof and the final cloak.',[21,2]],
-  ['Theories and Unanswered Questions','Three explanations for why the visitors chose the college.',[16,17]], ['Frequently Asked Questions','Answers about the story, photographs and site.',[]],
-  ['Research Notes','A reading method for separating observations and interpretations.',[3,8,13]], ['About Project C-26','The project’s educational purpose, independence and photographic provenance.',[1]]
-].map(([name,description,photos], i) => ({name,description,photos, file:i ? 'pages/' + slug(name) + '.html' : 'index.html'}));
-const byName = Object.fromEntries(entries.map(entry => [entry.name,entry]));
-const photos = rows('photos.tsv').map(([source,phase,file,name,location,category,alt,caption,report,before,beforeAlt], i) =>
-  ({source:Number(source),phase:Number(phase),file,name,location,category,alt,caption,report,before,beforeAlt,
-    id:'C26-' + pad(i+1), wide:['wide-rooftop-boarding-composite','visitor-led-classroom-briefing'].includes(file)}));
-const phases = rows('phases.tsv').map(([name,time,period,related,report],i) => ({name,time,period,related,report,id:i+1}));
-const articles = Object.fromEntries(read('content/articles.txt').split(/^# /m).filter(Boolean).map(section => {
-  const [heading,...lines] = section.trim().split(/\r?\n/);
-  return [heading,lines.map(line => {
-    if(line.startsWith('## ')) return '<h2>' + escape(line.slice(3)) + '</h2>';
-    if(line.startsWith('<blockquote>')) return line;
-    return '<p>' + line + '</p>';
-  }).join('\n')];
-}));
-const related = {
-  'The Discovery':['The Arrival','Research Notes','Photographic Archive'], 'The Arrival':['The Three Visitors','Optical Cloaking Technology','The Departure'],
-  'The Three Visitors':['Extraterrestrial Biology','College Research Activities','The Secret Message'], 'Extraterrestrial Biology':['The Three Visitors','Human Behaviour and Culture','Research Notes'],
-  'Extraterrestrial Technology':['Optical Cloaking Technology','The Mysterious Cargo','The Secret Message'], 'Optical Cloaking Technology':['The Arrival','The Mysterious Cargo','The Departure'],
-  'Investigation Timeline':['The Arrival','Photographic Archive','The Departure'], 'College Research Activities':['The Three Visitors','Human Behaviour and Culture','Extraterrestrial Technology'],
-  'Human Behaviour and Culture':['College Research Activities','The Secret Message','Theories and Unanswered Questions'], 'The Mysterious Cargo':['Optical Cloaking Technology','Extraterrestrial Technology','The Departure'],
-  'The Secret Message':['The Three Visitors','Extraterrestrial Technology','Theories and Unanswered Questions'], 'Photographic Archive':['Investigation Timeline','Research Notes','About Project C-26'],
-  'The Departure':['The Arrival','Optical Cloaking Technology','Theories and Unanswered Questions'], 'Theories and Unanswered Questions':['The Mysterious Cargo','The Secret Message','Research Notes'],
-  'Frequently Asked Questions':['About Project C-26','Photographic Archive','Research Notes'], 'Research Notes':['The Discovery','Photographic Archive','About Project C-26'],
-  'About Project C-26':['Research Notes','Frequently Asked Questions','Photographic Archive']
-};
+const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const rows = name => read('content/' + name).split(/\r?\n/).map(row => row.split('|'));
+const slug = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const pad = value => String(value).padStart(2,'0');
+const isoDate = '2026-12-02';
+const locales = [
+  { code:'en', lang:'en-GB', og:'en_GB', name:'English', dir:'ltr' },
+  { code:'fa', lang:'fa', og:'fa_IR', name:'فارسی', dir:'rtl' },
+  { code:'ar', lang:'ar', og:'ar_SA', name:'العربية', dir:'rtl' },
+  { code:'ru', lang:'ru', og:'ru_RU', name:'Русский', dir:'ltr' },
+  { code:'ro', lang:'ro', og:'ro_RO', name:'Română', dir:'ltr' }
+];
+const definitions = [
+  ['Home',[1,13,17]], ['The Discovery',[1,3]], ['The Arrival',[2,3]], ['The Three Visitors',[15,16]],
+  ['Extraterrestrial Biology',[12]], ['Extraterrestrial Technology',[6,19]], ['Optical Cloaking Technology',[8,13]],
+  ['Investigation Timeline',[]], ['College Research Activities',[4,7,10,11,14,20]], ['Human Behaviour and Culture',[5,9,18]],
+  ['The Mysterious Cargo',[13,15]], ['The Secret Message',[17,19]], ['Photographic Archive',[]], ['The Departure',[21,2]],
+  ['Theories and Unanswered Questions',[16,17]], ['Frequently Asked Questions',[]], ['Research Notes',[3,8,13]],
+  ['About Project C-26',[1]], ['Behind the Investigation',[13,2,3]]
+].map(([legacy,photos], index) => ({legacy, photos, id:slug(legacy), file:index ? 'pages/' + slug(legacy) + '.html' : 'index.html'}));
+const byId = Object.fromEntries(definitions.map(entry => [entry.id,entry]));
 const groups = [
-  ['The Case',['Home','The Discovery','The Arrival','The Three Visitors','Investigation Timeline','The Departure']],
-  ['Field Studies',['Extraterrestrial Biology','Extraterrestrial Technology','Optical Cloaking Technology','College Research Activities','Human Behaviour and Culture']],
-  ['Evidence',['The Mysterious Cargo','The Secret Message','Photographic Archive','Theories and Unanswered Questions']],
-  ['Project',['Frequently Asked Questions','Research Notes','About Project C-26']]
+  ['groupCase',[0,1,2,3,7,13]], ['groupField',[4,5,6,8,9]], ['groupEvidence',[10,11,12,14]], ['groupProject',[18,16,15,17]]
 ];
-const faq = [
-  ['Did this happen at Coventry College?','The story is fictional. The college is a real location used as a setting for independent educational fiction. The college has no affiliation with the site.'],
-  ['Who are the three visitors?','Ilex studies field environments and comparative biology, Venn studies language and teaching, and Sorel manages instruments and flight. They are all fictional.'],
-  ['Why does a rooftop frame show more than three silhouettes?','An alternate wide composite contains six visible silhouettes. It is retained for visual analysis. The main account uses the image with three figures and follows the same trio from arrival to departure.'],
-  ['Are the photographs authentic records of the visit?','The archive contains AI-edited photographs. Each entry separates visible scene details from the fictional observation report. Archive identifiers and phase times were assigned by the project.'],
-  ['Can I compare a photo with its original?','The supplied folder contains no corresponding unedited sources. The archive supports enlargement and zoom of reviewed copies at the supplied image dimensions.'],
-  ['How much of the technology is based on science?','The optics article identifies established principles of visible light and reflection. The vehicle, its propulsion, its all-hull cloak and the visitors’ fictional instruments are invented.'],
-  ['What is the purpose of the poster?','Within the story it invites communication, knowledge exchange, joint research and a safer planet. Project C-26 contains no real sign-up or contact mechanism for the programme.'],
-  ['How does this site use visitor data?','The site has no accounts, tracking scripts or collection forms. Searches and archive filters run within the visitor’s browser.']
-];
-const imagePath = (photo, prefix, full = false) => prefix + 'assets/images/' + (full ? 'full/' : '') + photo.file + '.webp';
-const link = (name,prefix) => '<a href="' + prefix + byName[name].file + '">' + escape(name) + '</a>';
-function photoImage(photo, prefix, eager=false){
-  const [width,height] = photo.wide ? [1448,1086] : [1086,1448];
-  return '<img src="' + imagePath(photo,prefix) + '" width="' + width + '" height="' + height + '" alt="' + escape(photo.alt) + '" ' +
-    (eager ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">';
+const related = [[7,12,18],[2,16,12],[3,6,13],[4,8,11],[3,9,16],[6,10,11],[2,10,13],[2,12,13],
+  [3,9,5],[8,11,14],[6,5,13],[3,5,14],[7,16,18],[2,6,14],[10,11,16],[17,12,18],[1,12,18],[18,15,12],[16,12,17]];
+const sourcePhases = rows('phases.tsv');
+const sourcePhotos = rows('photos.tsv');
+const labels = rows('interface.psv');
+const pageSummaries = rows('page-text.psv');
+const faqTexts = rows('faq.psv');
+const fieldNotes = rows('field-notes.psv');
+const assets = 'assets/';
+const localPath = (locale, file) => (locale.code === 'en' ? '' : locale.code + '/') + file;
+const canonical = (locale,entry) => publicBase + localPath(locale,entry.id === 'home' ? '' : entry.file);
+const phaseAnchor = phase => '#phase-' + pad(phase.id);
+const bdi = value => '<bdi dir="ltr">' + esc(value) + '</bdi>';
+const runtimeKeys = ['results','noResults','enterSearch','searchUnavailable','photosShown','zoomIn','zoomOut','phasesShown','expandPhases','collapsePhases','of'];
+function matrix(rows, width, name){
+  for(const [index,row] of rows.entries()) if(row.length !== width || row.some(cell => !cell.trim())) throw Error(name + ' row ' + (index + 1) + ' is incomplete');
 }
-function figure(number,prefix,eager=false){
-  const photo = photos[number-1];
-  return '<figure class="doc-photo"><a href="' + prefix + 'pages/photographic-archive.html#' + photo.id + '">' + photoImage(photo,prefix,eager) +
-    '</a><figcaption><span>' + photo.id + ' · AI-edited photograph</span><br>' + escape(photo.caption) + '</figcaption></figure>';
+matrix(labels,1+locales.length,'Interface');
+matrix(pageSummaries,1+locales.length*2,'Page copy');
+matrix(faqTexts,locales.length*2,'FAQ');
+matrix(fieldNotes,1+locales.length,'Field notes');
+if(pageSummaries.length !== definitions.length) throw Error('Page copies do not match the route list');
+if(new Set(labels.map(row => row[0])).size !== labels.length) throw Error('Duplicate interface key');
+function bodyCopy(locale){
+  const file = locale.code === 'en' ? 'content/articles.txt' : 'content/locales/' + locale.code + '/articles.txt';
+  return Object.fromEntries(read(file).split(/^# /m).filter(Boolean).map(section => {
+    const [heading,...lines] = section.trim().split(/\r?\n/);
+    const key = locale.code === 'en' ? slug(heading) : heading;
+    return [key,lines.filter(Boolean).map(line => {
+      const match = line.match(/^## (?:\[([a-z-]+)\] )?(.+)$/);
+      if(match) return '<h2' + (match[1] ? ' id="' + match[1] + '"' : '') + '>' + esc(match[2]) + '</h2>';
+      if(line.startsWith('<blockquote') || line.startsWith('<ol>')) return line;
+      return '<p>' + line + '</p>';
+    }).join('\n')];
+  }));
 }
-function comparison(photo,prefix){
-  if (!photo.before) return '';
-  if (!/^[a-z0-9-]+$/.test(photo.before) || !photo.beforeAlt) throw new Error('Incomplete comparison: ' + photo.file);
-  const original = prefix + 'assets/images/comparisons/' + photo.before + '.webp';
-  return '<details><summary>Compare before and after editing</summary><div class="comparison">' +
-    '<figure><a href="' + original + '"><img src="' + original + '" loading="lazy" alt="' + escape(photo.beforeAlt) + '"></a><figcaption>Before AI editing · reviewed publication copy</figcaption></figure>' +
-    '<figure><a href="' + imagePath(photo,prefix,true) + '">' + photoImage(photo,prefix) + '</a><figcaption>After AI editing · reviewed publication copy</figcaption></figure>' +
-    '</div></details>';
-}
-function archive(prefix){
-  return '<p>All 21 records are AI-edited photographs used for fictional analysis. Open an image for the full-resolution view. The wide rooftop image is an alternate illustration. No corresponding unedited originals were supplied.</p>' +
-  '<div class="tools" id="archive-controls" hidden><label>Search photographs<input type="search" id="photo-query" placeholder="Name, location or detail"></label><label>Category<select id="category"><option value="">All categories</option>' +
-  [...new Set(photos.map(photo => photo.category))].sort().map(name => '<option>' + name + '</option>').join('') +
-  '</select></label><label>Chronological order<select id="photo-order"><option value="asc">Earliest first</option><option value="desc">Latest first</option></select></label><button type="button" id="clear-archive">Reset</button></div>' +
-  '<p id="photo-count" class="result-count" role="status"></p><div class="archive-grid" id="archive-grid">' + photos.map(photo => {
-    const phase = phases[photo.phase-1];
-    return '<article id="' + photo.id + '" class="archive-item" data-category="' + photo.category + '" data-phase="' + photo.phase + '"><a class="enlarge" href="' + imagePath(photo,prefix,true) + '" aria-label="Enlarge ' + escape(photo.name) + '">' + photoImage(photo,prefix) +
-      '</a><p class="record-label">' + photo.id + ' · ' + photo.category + ' · AI-edited</p><h2>' + escape(photo.name) + '</h2><p class="location"><a href="investigation-timeline.html#phase-' + pad(phase.id) + '">Phase ' + pad(phase.id) + ' · ' + escape(phase.name) + '</a><br>' + escape(photo.location) + '</p><p>' +
-      escape(photo.caption) + '</p><details><summary>Fictional observation report</summary><p>' + escape(photo.report) + '</p></details>' + comparison(photo,prefix) + '</article>';
-  }).join('\n') + '</div><dialog id="lightbox" aria-labelledby="lightbox-title"><div class="light-tools"><strong id="lightbox-title"></strong><button type="button" id="close-view" autofocus>Close</button></div><div class="image-stage" id="image-stage" tabindex="0" aria-label="Image viewing area"></div><div class="light-tools"><button type="button" id="previous-photo">Previous</button><button type="button" id="next-photo">Next</button><button type="button" id="zoom" aria-pressed="false">Zoom in</button><a id="full-link" target="_blank" rel="noopener">Open full file (new tab)</a><span id="photo-position" role="status"></span></div></dialog>';
-}
-function timeline(prefix){
-  return '<p>The phase times are fictional local times on 2 December 2026. The labels describe the story sequence. Each phase links to its article and available photographs.</p>' +
-  '<div class="tools" id="timeline-controls" hidden><label>Period<select id="period"><option value="">Whole day</option><option>Morning</option><option>Midday</option><option>Afternoon</option></select></label><button type="button" id="expand-phases">Expand visible phases</button><span id="phase-count" role="status"></span></div><ol class="phase-list" id="phase-list">' +
-  phases.map(phase => '<li data-period="' + phase.period + '" id="phase-' + pad(phase.id) + '"><details><summary><span class="phase-time">' + phase.time + '</span> <span class="phase-heading">' + pad(phase.id) + ' · ' + escape(phase.name) + '</span></summary><p>' +
-    escape(phase.report) + '</p><p>' + link(phase.related,prefix) + '</p><ul class="phase-photos">' + photos.filter(photo => photo.phase === phase.id).map(photo =>
-      '<li><a href="photographic-archive.html#' + photo.id + '">' + photoImage(photo,prefix) + '<span>' + photo.id + ' · ' + escape(photo.name) + '</span></a></li>').join('') + '</ul></details></li>').join('\n') + '</ol>';
-}
-function home(prefix){
-  return '<div class="home-intro"><p class="standfirst">It began with a dark shape above a rain-soaked roof. By afternoon, the three visitors were studying books, taking turns in a classroom and drafting a proposal for human collaboration.</p>' + figure(1,prefix,true) +
-    '<div class="home-brief"><p>This illustrated case file reconstructs their fictional visit to Coventry College on a winter Wednesday. Follow the day from the rooftop to the library and back, then decide what might have brought a team of researchers to Coventry.</p><table class="case-table"><caption>Case information</caption><tbody>' +
-    [['Reference','Project C-26'],['Story date','Wednesday, 2 December 2026'],['Setting','Coventry College, Coventry, England, UK'],['Expedition','Ilex, Venn and Sorel'],['Archive','21 AI-edited photographs'],['Status','Fictional reconstruction']].map(([key,value]) =>
-    '<tr><th scope="row">' + key + '</th><td>' + value + '</td></tr>').join('') + '</tbody></table><p class="start-links">' + link('Investigation Timeline',prefix) + ' <span aria-hidden="true">·</span> ' +
-    link('Photographic Archive',prefix) + '</p></div></div>' +
-    '<section><h2>The investigation at a glance</h2><ol class="overview"><li><strong>Morning.</strong> The crew establish a rooftop reference, then compare the grounds, façade and library. ' + link('The Arrival',prefix) + '.</li><li><strong>Midday.</strong> A partial cloak exposes a transfer point and a suspended load. ' + link('The Mysterious Cargo',prefix) + '.</li><li><strong>Afternoon.</strong> A classroom briefing precedes a noticeboard invitation and the return to the ship. ' + link('The Secret Message',prefix) + '.</li></ol></section>' +
-    '<section><h2>Selected records</h2><div class="photo-strip">' + figure(13,prefix) + figure(16,prefix) + figure(17,prefix) + '</div></section>' +
-    '<section><h2>Principal findings in the story</h2><p>The classroom and library records suggest that the crew wanted to understand how people pass on a skill. The collaboration notice adds a public purpose. The cargo remains ambiguous, and the archive leaves open whether it carried the teaching apparatus or a separate calibration device.</p><p>' + link('Theories and Unanswered Questions',prefix) + ' · ' + link('Research Notes',prefix) + '</p></section>';
-}
-function page(entry, index, missing=false) {
-  const prefix = index === 0 || missing ? '' : '../';
-  // A Pages 404 can be served at an arbitrary depth.
-  const base = missing ? '/coventry-alien/' : prefix;
-  const nav = groups.map(([heading,names]) => '<section><h2>' + heading + '</h2><ul>' + names.map(name =>
-    '<li><a href="' + base + byName[name].file + '"' + (entry.name === name ? ' aria-current="page"' : '') + '>' + escape(name) + '</a></li>').join('') + '</ul></section>').join('');
-  const firstPhoto = photos[(entry.photos[0] || 1) - 1];
-  const og = missing ? '' : '<link rel="canonical" href="' + publicBase + (index ? entry.file : '') + '"><meta property="og:title" content="' + escape(index ? entry.name + ' | Project C-26' : title) +
-    '"><meta property="og:description" content="' + escape(entry.description + ' Independent educational fiction.') + '"><meta property="og:type" content="' + (index ? 'article' : 'website') + '"><meta property="og:url" content="' + publicBase + (index ? entry.file : '') +
-    '"><meta property="og:image" content="' + imagePath(firstPhoto,publicBase) + '"><meta property="og:image:alt" content="' + escape(firstPhoto.alt) + '">';
-  let body;
-  switch(entry.name){
-    case 'Home': body = home(base); break;
-    case 'Photographic Archive': body = archive(base); break;
-    case 'Investigation Timeline': body = timeline(base); break;
-    case 'Frequently Asked Questions': body = '<p>Common questions about the visitors, the images and the educational project.</p><div class="faq">' + faq.map(([q,a]) =>
-      '<details><summary>' + escape(q) + '</summary><p>' + escape(a) + '</p></details>').join('') + '</div>'; break;
-    case 'Page not found': body = '<p>The requested page is outside the case file. Return to the ' + link('Home',base) + ' page or use the index to find an article.</p>'; break;
-    default: {
-      const sections = articles[entry.name];
-      if(!sections) throw new Error('Missing article: ' + entry.name);
-      const firstSection = sections.indexOf('<h2>');
-      const [first,...rest] = entry.photos;
-      body = '<div class="article-lead"><div>' + sections.slice(0,firstSection) + '</div>' + (first ? figure(first,base,true) : '') + '</div>' + sections.slice(firstSection) +
-        (rest.length ? '<section><h2>Additional photographic records</h2><div class="photo-strip">' + rest.map(n => figure(n,base)).join('') + '</div></section>' : '');
+const originalArticles = bodyCopy(locales[0]);
+function build(locale, column){
+  const tValues = Object.fromEntries(labels.map(row => [row[0],row[column+1]]));
+  const t = key => {
+    if(!Object.hasOwn(tValues,key)) throw Error('Missing interface key ' + key);
+    return tValues[key];
+  };
+  const ui = key => esc(t(key));
+  const e = (i) => entries[i];
+  const entries = definitions.map((entry,i) => {
+    const row = pageSummaries[i];
+    if(row[0] !== entry.id) throw Error('Mismatched page row ' + entry.id);
+    return {...entry, name:row[1+column*2], description:row[2+column*2]};
+  });
+  const indexFor = Object.fromEntries(entries.map((entry,i) => [entry.id,i]));
+  const article = column ? bodyCopy(locale) : originalArticles;
+  for(const [id,copy] of Object.entries(originalArticles)){
+    if ((article[id]?.match(/<h2/g) || []).length !== (copy.match(/<h2/g) || []).length) {
+      throw Error('Section coverage differs from English for ' + locale.code + '/' + id);
     }
   }
-  const crosslinks = related[entry.name] ? '<section class="related"><h2>Related articles</h2><ul>' + related[entry.name].map(name => '<li>' + link(name,base) + ' · ' + escape(byName[name].description) + '</li>').join('') + '</ul></section>' : '';
-  const steps = !missing && index > 0 ? '<nav class="steps" aria-label="Adjacent sections"><div><span>Previous section</span>' + link(entries[index-1].name,base) +
-    '</div>' + (entries[index+1] ? '<div><span>Next section</span>' + link(entries[index+1].name,base) + '</div>' : '') + '</nav>' : '';
-  const stylesheet = base + 'assets/css/archive.css';
-  return '<!doctype html>\n<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
-    escape(index || missing ? entry.name + ' | Project C-26' : title + ' | Project C-26') + '</title><meta name="description" content="' + escape(entry.description + ' Independent educational fiction.') +
-    '">' + og + '<link rel="icon" href="' + base + 'assets/icons/c26.svg" type="image/svg+xml"><link rel="stylesheet" href="' + stylesheet + '"><script defer src="' + base + 'assets/js/search-index.js"></script><script defer src="' + base +
-    'assets/js/archive.js"></script></head><body data-base="' + base + '" id="top"><a class="skip" href="#main">Skip to content</a><div class="site"><header class="masthead"><a class="identity" href="' + base +
-    'index.html"><img src="' + base + 'assets/icons/c26.svg" width="58" height="58" alt=""><span><strong>Project C-26</strong><small>An Investigation into Extraterrestrial Visitors</small></span></a><p class="mast-date">Coventry, England<br><time datetime="2026-12-02">Wednesday, 2 December 2026</time></p></header>' +
-    '<div class="toolbar"><button type="button" id="nav-toggle" aria-expanded="false" aria-controls="section-nav" hidden>Sections</button><nav aria-label="Quick links">' +
-    ['Home','Investigation Timeline','Photographic Archive','About Project C-26'].map((name,i) => '<a href="' + base + byName[name].file + '">' + ['Home','Timeline','Archive','About'][i] + '</a>').join('') +
-    '</nav><form id="site-search" role="search" hidden><label class="sr-only" for="site-query">Search the investigation</label><input type="search" id="site-query" required placeholder="Search the case"><button type="submit">Search</button></form></div>' +
-    '<section id="search-panel" aria-labelledby="search-heading" hidden><div class="search-head"><h2 id="search-heading" tabindex="-1">Search results</h2><button type="button" id="close-search">Close results</button></div><p id="search-count" role="status"></p><ul id="search-results"></ul></section>' +
-    '<div class="layout"><nav id="section-nav" class="sidebar" aria-label="Investigation sections">' + nav + '</nav><main id="main" tabindex="-1"><p class="disclosure"><strong>Educational fiction.</strong> AI-edited photographs. Independent of Coventry College. ' +
-    (entry.name === 'About Project C-26' ? '' : '<a href="' + base + byName['About Project C-26'].file + '">About this project</a>.') + '</p><h1>' + escape(entry.name === 'Home' ? title : entry.name) + '</h1>' +
-    (index && !missing ? '<p class="deck">' + escape(entry.description) + '</p>' : '') + body + crosslinks + steps +
-    '</main></div><footer><p>Project C-26 · Independent educational and creative fiction. No actual extraterrestrial incident is being reported.</p><a href="#top">Back to top</a></footer></div></body></html>';
+  const translatedPhotos = column ? rows('locales/' + locale.code + '/photos.psv') : null;
+  const translatedPhases = column ? rows('locales/' + locale.code + '/phases.psv') : null;
+  if(column){
+    matrix(translatedPhotos.filter((_,i) => !sourcePhotos[i]?.[9]),6,locale.code + ' photographs');
+    matrix(translatedPhotos.filter((_,i) => sourcePhotos[i]?.[9]),7,locale.code + ' comparisons');
+    matrix(translatedPhases,3,locale.code + ' phases');
+    if(translatedPhotos.length !== sourcePhotos.length || translatedPhases.length !== sourcePhases.length) throw Error('Incomplete records for ' + locale.code);
+  }
+  const phases = sourcePhases.map(([name,time,period,related,report],i) => {
+    const id = i+1;
+    if(column){
+      const translated = translatedPhases[i];
+      if(Number(translated[0]) !== id) throw Error('Phase ID mismatch ' + id);
+      [,name,report] = translated;
+    }
+    return {id,name,time,period,related:slug(related),report};
+  });
+  const photos = sourcePhotos.map(([source,phase,file,name,location,category,alt,caption,report,before,beforeAlt],i) => {
+    const id = 'C26-' + pad(i+1);
+    if(column){
+      const translated = translatedPhotos[i];
+      if(translated[0] !== id) throw Error('Photograph ID mismatch ' + id);
+      [,name,location,alt,caption,report,beforeAlt] = translated;
+    }
+    const wide = ['wide-rooftop-boarding-composite','visitor-led-classroom-briefing'].includes(file);
+    const dimensions = wide ? [800,600,1448,1086] : [570,760,1086,1448];
+    return {id,phase:Number(phase),file,name,location,category,alt,caption,report,before,beforeAlt,dimensions};
+  });
+  const faq = faqTexts.map(row => [row[column*2],row[column*2+1]]);
+  const notes = Object.fromEntries(fieldNotes.map(row => [row[0],row[column+1]]));
+  const title = t('title');
+  const num = new Intl.NumberFormat(locale.lang);
+  const label = (kind, key) => t(kind + key);
+  const archiveEntry = e(12);
+  const timelineEntry = e(7);
+  const homeEntry = e(0);
+  const aboutEntry = e(17);
+  const renderer = (entry, missing=false) => {
+    const index = indexFor[entry.id];
+    const isHome = entry.id === 'home';
+    const isAbout = entry.id === aboutEntry.id;
+    const depth = Number(!isHome && !missing) + Number(locale.code !== 'en');
+    const rootPath = missing ? '/coventry-alien/' : '../'.repeat(depth);
+    const languagePath = missing ? rootPath + localPath(locale,'') : (isHome ? '' : '../');
+    const asset = name => rootPath + assets + name;
+    const route = (target, other=locale) => other.code === locale.code ? languagePath + target.file : rootPath + localPath(other,target.file);
+    const link = (target, text=target.name, hash='') => '<a href="' + route(target) + hash + '">' + esc(text) + '</a>';
+    const imagePath = (photo,full=false) => asset('images/' + (full ? 'full/' : '') + photo.file + '.webp');
+    const image = (photo,eager=false) => {
+      const [width,height] = photo.dimensions;
+      const preview = asset('images/thumbs/' + photo.file + '.webp');
+      const thumb = existsSync(path.join(root,'assets/images/thumbs',photo.file + '.webp'));
+      return '<img src="' + imagePath(photo) + '"' + (thumb ? ' srcset="' + preview + ' 360w, ' + imagePath(photo) + ' ' + width + 'w" sizes="(max-width: 525px) 92vw, (max-width: 940px) 42vw, 400px"' : '') +
+        ' width="' + width + '" height="' + height + '" alt="' + esc(photo.alt) + '" ' + (eager ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">';
+    };
+    const figure = (number,eager=false) => {
+      const photo = photos[number-1];
+      return '<figure class="doc-photo"><a href="' + route(archiveEntry) + '#' + photo.id + '">' + image(photo,eager) +
+        '</a><figcaption><span class="record-label">' + bdi(photo.id) + ' · ' + ui('edited') + '</span><br>' + esc(photo.caption) + '</figcaption></figure>';
+    };
+    const photoStrip = list => '<div class="photo-strip">' + list.map(i => figure(i)).join('') + '</div>';
+    const comparison = photo => {
+      if(!photo.before) return '';
+      if(!/^[a-z0-9-]+$/.test(photo.before) || !photo.beforeAlt) throw Error('Invalid comparison for ' + photo.id);
+      const original = asset('images/comparisons/' + photo.before + '.webp');
+      return '<details><summary>' + ui('compare') + '</summary><div class="comparison"><figure><a href="' + original + '"><img src="' + original +
+        '" loading="lazy" alt="' + esc(photo.beforeAlt) + '"></a><figcaption>' + ui('before') + '</figcaption></figure><figure><a href="' + imagePath(photo,true) + '">' +
+        image(photo) + '</a><figcaption>' + ui('after') + '</figcaption></figure></div></details>';
+    };
+    const controls = (id, options) => '<select id="' + id + '">' + options.map(([value,text]) =>
+      '<option value="' + value + '">' + esc(text) + '</option>').join('') + '</select>';
+    const archive = () => '<p>' + ui('archiveIntro') + '</p>' + (photos.some(photo => photo.before) ? '' : '<p>' + ui('noPairs') + '</p>') +
+      '<div class="tools" id="archive-controls" hidden><label>' + ui('photoSearch') + '<input type="search" id="photo-query" placeholder="' + ui('photoPlaceholder') + '"></label><label>' +
+      ui('category') + controls('category',[['',t('allCategories')],...[...new Set(photos.map(photo => photo.category))].sort((a,b) => label('cat',a).localeCompare(label('cat',b),locale.lang)).map(category => [category,label('cat',category)])]) +
+      '</label><label>' + ui('sort') + controls('photo-order',[['asc',t('earliest')],['desc',t('latest')]]) +
+      '</label><button type="button" id="clear-archive">' + ui('reset') + '</button></div><p id="photo-count" class="result-count" role="status"></p><p id="photo-empty" hidden>' + ui('emptyArchive') +
+      '</p><div class="archive-grid" id="archive-grid">' + photos.map(photo => {
+        const phase = phases[photo.phase-1];
+        return '<article id="' + photo.id + '" class="archive-item" data-category="' + photo.category + '" data-phase="' + photo.phase + '"><a class="enlarge" href="' + imagePath(photo,true) + '" aria-label="' +
+          ui('enlarge') + ' · ' + esc(photo.name) + '">' + image(photo) + '</a><p class="record-label">' + bdi(photo.id) + ' · ' + esc(label('cat',photo.category)) +
+          ' · ' + ui('editedShort') + '</p><h2>' + esc(photo.name) + '</h2><p class="location"><a href="' + route(timelineEntry) + phaseAnchor(phase) + '">' +
+          ui('phase') + ' ' + num.format(phase.id) + ' · ' + esc(phase.name) + '</a><br>' + esc(photo.location) + '</p><p>' + esc(photo.caption) +
+          '</p><details><summary>' + ui('photoReport') + '</summary><p>' + esc(photo.report) + '</p></details>' + comparison(photo) + '</article>';
+      }).join('\n') + '</div><dialog id="lightbox" aria-labelledby="lightbox-title"><div class="light-tools"><strong id="lightbox-title"></strong><button type="button" id="close-view" autofocus>' +
+      ui('close') + '</button></div><div class="image-stage" id="image-stage" tabindex="0" aria-label="' + ui('imageStage') + '"></div><div class="light-tools"><button type="button" id="previous-photo">' +
+      ui('previousPhoto') + '</button><button type="button" id="next-photo">' + ui('nextPhoto') + '</button><button type="button" id="zoom" aria-pressed="false">' + ui('zoomIn') +
+      '</button><a id="full-link" target="_blank" rel="noopener">' + ui('fullFile') + '</a><span id="photo-position" role="status"></span></div></dialog>';
+    const timeline = () => '<p>' + ui('timelineIntro') + '</p><div class="tools" id="timeline-controls" hidden><label>' + ui('period') + controls('period',[
+      ['',t('wholeDay')],...['Morning','Midday','Afternoon'].map(period => [period,label('period',period)])]) + '</label><button type="button" id="expand-phases">' +
+      ui('expandPhases') + '</button><span id="phase-count" role="status"></span></div><ol class="phase-list" id="phase-list">' + phases.map(phase =>
+      '<li data-period="' + phase.period + '" id="' + phaseAnchor(phase).slice(1) + '"><details><summary><time class="phase-time" dir="ltr" datetime="' + phase.time + '">' +
+      phase.time + '</time> <span class="phase-heading">' + num.format(phase.id) + ' · ' + esc(phase.name) + '</span></summary><p>' + esc(phase.report) + '</p><p>' +
+      link(entries[indexFor[phase.related]]) + '</p><ul class="phase-photos">' + photos.filter(photo => photo.phase === phase.id).map(photo => '<li><a href="' + route(archiveEntry) + '#' +
+      photo.id + '">' + image(photo) + '<span>' + bdi(photo.id) + ' · ' + esc(photo.name) + '</span></a></li>').join('') + '</ul></details></li>').join('\n') + '</ol>';
+    const home = () => '<div class="home-intro"><p class="standfirst">' + ui('homeStandfirst') + '</p>' + figure(1,true) + '<div class="home-brief"><p>' + ui('homeIntro') +
+      '</p><table class="case-table"><caption>' + ui('caseDetails') + '</caption><tbody>' + [
+        ['reference',bdi('C-26')],['storyDate','<time datetime="' + isoDate + '">' + ui('date') + '</time>'],['setting',ui('location')],
+        ['expedition',ui('crew')],['archive',num.format(photos.length) + ' · ' + ui('editedPlural')],['status',ui('reconstruction')]
+      ].map(([key,value]) => '<tr><th scope="row">' + ui(key) + '</th><td>' + value + '</td></tr>').join('') +
+      '</tbody></table><p class="start-links">' + link(timelineEntry) + ' · ' + link(archiveEntry) + '</p></div></div><section><h2>' + ui('overview') +
+      '</h2><ol class="overview">' + [[2,'Morning'],[10,'Midday'],[11,'Afternoon']].map(([i,period]) => '<li><strong>' + esc(label('period',period)) + '.</strong> ' +
+      ui('home' + period) + ' ' + link(e(i)) + '.</li>').join('') + '</ol></section><section><h2>' + ui('selectedRecords') + '</h2>' + photoStrip([13,16,17]) +
+      '</section><section><h2>' + ui('findings') + '</h2><p>' + ui('homeFindings') + '</p><p>' + link(e(14)) + ' · ' + link(e(18)) + '</p></section>';
+    let main;
+    if(missing) main = '<p>' + ui('missingText') + ' ' + link(homeEntry) + '.</p>';
+    else if(isHome) main = home();
+    else if(entry.id === archiveEntry.id) main = archive();
+    else if(entry.id === timelineEntry.id) main = timeline();
+    else if(entry.id === 'frequently-asked-questions') main = '<div class="faq">' + faq.map(([question,answer],i) => '<details id="faq-' + (i+1) + '"><summary>' + esc(question) + '</summary><p>' + esc(answer) + '</p></details>').join('') + '</div>';
+    else {
+      const sections = article[entry.id];
+      if(!sections || sections.split('<h2').length < 3) throw Error('Incomplete article ' + locale.code + '/' + entry.id);
+      const firstSection = sections.indexOf('<h2');
+      const [first,...rest] = entry.photos;
+      main = '<div class="article-lead"><div>' + sections.slice(0,firstSection) + '</div>' + (first ? figure(first,true) : '') +
+        '</div><div class="article-body">' + sections.slice(firstSection) + (notes[entry.id] ?
+          '<section class="field-note"><h2>' + ui('fieldNote') + '</h2><p>' + esc(notes[entry.id]) + '</p></section>' : '') + '</div>' +
+        (rest.length ? '<section><h2>' + ui('additionalPhotos') + '</h2>' + photoStrip(rest) + '</section>' : '');
+    }
+    const sidebar = groups.map(([heading,indices]) => '<section><h2>' + ui(heading) + '</h2><ul>' + indices.map(i => '<li><a href="' + route(e(i)) +
+      '"' + (entry.id === e(i).id ? ' aria-current="page"' : '') + '>' + esc(e(i).name) + '</a></li>').join('') + '</ul></section>').join('');
+    const crumb = !isHome ? '<nav class="breadcrumbs" aria-label="' + ui('breadcrumbs') + '"><ol><li>' + link(homeEntry) + '</li><li aria-current="page">' + esc(entry.name) + '</li></ol></nav>' : '';
+    const crosslinks = !missing && !isHome ? '<section class="related"><h2>' + ui('related') + '</h2><ul>' + related[index].map(i => '<li>' + link(e(i)) +
+      '<span>' + esc(e(i).description) + '</span></li>').join('') + '</ul></section>' : '';
+    const steps = !missing && !isHome ? '<nav class="steps" aria-label="' + ui('adjacent') + '">' +
+      [index-1,index+1].filter(i => e(i)).map(i => '<div><span>' + ui(i < index ? 'previousSection' : 'nextSection') + '</span>' + link(e(i)) + '</div>').join('') + '</nav>' : '';
+    const alternatives = locales.map(other => '<link rel="alternate" hreflang="' + other.lang + '" href="' + canonical(other,entry) + '">').join('') +
+      '<link rel="alternate" hreflang="x-default" href="' + canonical(locales[0],entry) + '">';
+    const heading = isHome ? title : entry.name;
+    const description = entry.description + ' ' + t('fiction');
+    const ogLocales = '<meta property="og:locale" content="' + locale.og + '">' + locales.filter(other => other !== locale).map(other =>
+      '<meta property="og:locale:alternate" content="' + other.og + '">').join('');
+    const meta = missing ? '<meta name="robots" content="noindex">' :
+      '<link rel="canonical" href="' + canonical(locale,entry) + '">' + alternatives + '<meta property="og:title" content="' + esc(heading + ' | C-26') +
+      '"><meta property="og:description" content="' + esc(description) + '"><meta property="og:type" content="' + (isHome ? 'website' : 'article') +
+      '"><meta property="og:url" content="' + canonical(locale,entry) + '"><meta property="og:image" content="' + publicBase + 'assets/images/c26-social.png">' +
+      '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="' + ui('socialAlt') +
+      '"><meta name="twitter:card" content="summary_large_image">' + ogLocales;
+    const selector = '<nav class="languages" aria-label="' + ui('languages') + '"><ul>' + locales.map(other => '<li><a href="' + route(entry,other) +
+      '" lang="' + other.lang + '" hreflang="' + other.lang + '" dir="' + other.dir + '" data-language="' + other.code + '"' +
+      (other.code === locale.code ? ' aria-current="true"' : '') + '>' + other.name + '</a></li>').join('') + '</ul></nav>';
+    const searchIndex = locale.code === 'en' ? asset('js/search-index.js') : languagePath + 'search-index.js';
+    const runtime = esc(JSON.stringify(Object.fromEntries(runtimeKeys.map(key => [key,t(key)]))));
+    return '<!doctype html>\n<html lang="' + locale.lang + '" dir="' + locale.dir + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
+      esc(heading + ' | C-26') + '</title><meta name="description" content="' + esc(description) + '">' + meta + '<link rel="icon" href="' + asset('icons/favicon.svg') +
+      '" type="image/svg+xml"><link rel="stylesheet" href="' + asset('css/archive.css') + '"><script defer src="' +
+      asset(missing && locale.code === 'en' ? 'js/error-page.js' : 'js/archive.js') + '"></script></head><body id="top" data-base="' + languagePath + '" data-language="' + locale.code + '" data-page="' + entry.id + '" data-search-index="' + searchIndex + '" data-ui="' + runtime +
+      '"><a class="skip" href="#main">' + ui('skip') + '</a><div class="site"><header class="masthead"><div class="mast-line"><a class="identity" href="' + route(homeEntry) + '"><img src="' +
+      asset('icons/c26.svg') + '" width="60" height="60" alt=""><span><strong>' + ui('identity') + ' ' + bdi('C-26') + '</strong><small>' + ui('subtitle') +
+      '</small></span></a><p class="mast-date">' + ui('place') + '<br><time datetime="' + isoDate + '">' + ui('date') + '</time></p></div>' + selector + '</header>' +
+      '<div class="toolbar"><button type="button" id="nav-toggle" aria-expanded="false" aria-controls="section-nav" hidden>' + ui('sections') + '</button><nav aria-label="' + ui('quick') + '">' +
+      [[0,'shortHome'],[7,'shortTimeline'],[12,'shortArchive'],[17,'shortAbout']].map(([i,key]) => link(e(i),t(key))).join('') +
+      '</nav><form id="site-search" role="search" hidden><label class="sr-only" for="site-query">' + ui('searchLabel') + '</label><input type="search" id="site-query" required placeholder="' +
+      ui('searchPlaceholder') + '"><button type="submit">' + ui('search') + '</button></form></div><section id="search-panel" aria-labelledby="search-heading" hidden><div class="search-head"><h2 id="search-heading" tabindex="-1">' +
+      ui('searchResults') + '</h2><button type="button" id="close-search">' + ui('closeSearch') + '</button></div><p id="search-count" role="status"></p><ul id="search-results"></ul></section>' +
+      '<div class="layout"><nav id="section-nav" class="sidebar" aria-label="' + ui('investigationSections') + '">' + sidebar + '</nav><main id="main" tabindex="-1">' + crumb +
+      '<p class="disclosure"><strong>' + ui('fiction') + '</strong> ' + ui('disclosure') + (isAbout ? '' : ' ' + link(aboutEntry, t('aboutLink')) + '.') + '</p><h1>' + esc(heading) +
+      '</h1>' + (!isHome && !missing ? '<p class="deck">' + esc(entry.description) + '</p>' : '') + main + crosslinks + steps + '</main></div><footer><div><p>' + ui('footer') +
+      '</p><p>' + ui('creatorBy') + ' ' + link(aboutEntry,t('creatorName'),'#about-the-creator') + '</p></div><a href="#top">' + ui('backTop') + '</a></footer></div></body></html>';
+  };
+  for(const entry of entries) write(localPath(locale,entry.file),renderer(entry));
+  write(localPath(locale,'404.html'),renderer({id:'missing',file:'404.html',name:t('missingTitle'),description:t('missingText')},true));
+  const removeMarkup = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  const headings = entries.map(entry => ({title:entry.id === 'home' ? title : entry.name,text:entry.description,kind:t('resultArticle'),href:entry.file,
+    keywords:removeMarkup((article[entry.id] || (entry.id === 'home' ? t('homeStandfirst') + ' ' + t('homeIntro') + ' ' + t('homeFindings') : '')) + ' ' + (notes[entry.id] || ''))}));
+  const searchEntries = [
+    ...headings,
+    ...phases.map(phase => ({title:t('phase') + ' ' + num.format(phase.id) + ' · ' + phase.name,text:phase.report,keywords:label('period',phase.period),kind:t('resultPhase'),href:timelineEntry.file + phaseAnchor(phase)})),
+    ...photos.map(photo => ({title:photo.id + ' · ' + photo.name,text:photo.caption,keywords:[photo.alt,photo.location,label('cat',photo.category),photo.report].join(' '),
+      kind:t('resultPhoto'),href:archiveEntry.file + '#' + photo.id})),
+    ...faq.map(([question,answer],i) => ({title:question,text:answer,keywords:'',kind:t('resultFaq'),href:byId['frequently-asked-questions'].file + '#faq-' + (i+1)}))
+  ];
+  write(locale.code === 'en' ? 'assets/js/search-index.js' : locale.code + '/search-index.js','window.caseSearchIndex = ' + JSON.stringify(searchEntries) + ';');
 }
-for(const [index,entry] of entries.entries()) write(entry.file,page(entry,index));
-write('404.html',page({name:'Page not found',description:'Find your way back to the Project C-26 case file.',photos:[]},0,true));
-const searchEntries = [
-  ...entries.map(entry => ({title:entry.name === 'Home' ? title : entry.name, text:entry.description,
-    keywords:(articles[entry.name] || (entry.name === 'Frequently Asked Questions' ? faq.flat().join(' ') : '')).replace(/<[^>]+>/g,' '), href:entry.file})),
-  ...phases.map(phase => ({title:'Phase ' + pad(phase.id) + ' · ' + phase.name,text:phase.report,keywords:phase.period,href:byName['Investigation Timeline'].file + '#phase-' + pad(phase.id)})),
-  ...photos.map(photo => ({title:photo.id + ' · ' + photo.name,text:photo.caption,keywords:[photo.alt,photo.location,photo.category,photo.report].join(' '),href:byName['Photographic Archive'].file + '#' + photo.id}))
-];
-write('assets/js/search-index.js','window.caseSearchIndex = ' + JSON.stringify(searchEntries) + ';');
-write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  entries.map((entry,i) => '  <url><loc>' + publicBase + (i ? entry.file : '') + '</loc></url>').join('\n') + '\n</urlset>');
+for(const [column,locale] of locales.entries()) build(locale,column);
+write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+  locales.flatMap(locale => definitions.map(entry => '  <url><loc>' + canonical(locale,entry) + '</loc>' + locales.map(other =>
+    '<xhtml:link rel="alternate" hreflang="' + other.lang + '" href="' + canonical(other,entry) + '"/>').join('') +
+    '<xhtml:link rel="alternate" hreflang="x-default" href="' + canonical(locales[0],entry) + '"/></url>')).join('\n') + '\n</urlset>');
 write('robots.txt','User-agent: *\nAllow: /coventry-alien/\nSitemap: ' + publicBase + 'sitemap.xml');

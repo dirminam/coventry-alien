@@ -8,7 +8,7 @@ const mount = '/coventry-alien/';
 const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml',
-  '.webp':'image/webp', '.xml':'application/xml', '.txt':'text/plain; charset=utf-8'
+  '.webp':'image/webp', '.png':'image/png', '.xml':'application/xml', '.txt':'text/plain; charset=utf-8'
 };
 const port = Number(process.env.C26_PORT || 8026);
 export const server = createServer(async (request, response) => {
@@ -18,7 +18,8 @@ export const server = createServer(async (request, response) => {
       response.writeHead(302, {Location:mount}).end();
       return;
     }
-    const filename = path.resolve(root, pathname.slice(mount.length) || 'index.html');
+    if (!pathname.startsWith(mount)) throw new Error('Invalid site path');
+    const filename = path.resolve(root, pathname.slice(mount.length) + (pathname.endsWith('/') ? 'index.html' : ''));
     const type = mime[path.extname(filename)];
     if (!pathname.startsWith(mount) || path.relative(root,filename).startsWith('..') || !type) throw new Error('Invalid site path');
     const payload = await readFile(filename);

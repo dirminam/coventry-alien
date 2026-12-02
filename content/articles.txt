@@ -16,6 +16,7 @@ The vehicle closes its cloak and leaves the immediate area. The opening view, th
 A wider composite gives the transfer more light and drama and adds visible silhouettes. The case keeps it as editorial material for comparison. The account of the actual fictional crew uses the three-figure rooftop view as its visual anchor.
 # The Three Visitors
 Ilex, Venn and Sorel are the three members of the expedition. The names serve as English forms used in the register. At full scale the characters share a body plan and much of their field clothing, so the story follows them through repeat assignments and choices rather than depending on visual identification.
+Their working agreement is simple. Each visitor can enter an observation alone, but the team needs a second reading before using it to explain the mission. Ilex slows decisions to preserve ambiguity, Venn presses for an explanation a newcomer could understand, and Sorel insists that the equipment and procedure be reproducible. Their disagreements shape the record they take home.
 ## Ilex, comparative field researcher
 Ilex begins outside. Rain lets the visitor compare how different surfaces retain water and how foliage changes the light around it. Later, the Christmas tree raises a harder question. A plant can be an object of study, an ornament and a social signal. Ilex keeps all three explanations open.
 ## Venn, language and teaching researcher
@@ -68,6 +69,7 @@ Ilex finds the decorated tree more instructive than a second ground survey. It s
 The late notes consider why parked vehicles occupy allotted space when their owners are elsewhere. One alternate frontage image shows cars, but it does not depict a dedicated inspection. This part of the archive remains a written hypothesis about how people coordinate trips and shared space.
 # The Mysterious Cargo
 At 12:08 a suspended object appears above the roof in the case chronology. The source view is taken through glass. Its reflections make the surrounding light difficult to read, while the dark mass and its suspension lines are comparatively easy to locate.
+An entry timed to the transfer records when the group paused and when the classroom work could begin. It gives the crew a way to tell whether the two events could be connected. The interval leaves time for a transfer and for a separate calibration run, so timing alone favours neither reading.
 ## A temporary opening
 Sorel keeps most of the ship in partial cloak while clearing the transfer aperture. The crew call the object a container because they need a word for the thing being moved. The reconstruction assigns it a delivery role. The image leaves open whether it has a lid, a viewing window or an independent power supply.
 ## Two readings of the load
@@ -81,6 +83,7 @@ Among the career notices and classroom reminders in the composite is a dark post
 These are the four visible proposals in reading order. The smaller graphics include a triangle, a helix, a star pattern and a code-like square. The published copy obscures the square. The words provide the relevant evidence for this interpretation.
 ## An invitation in a familiar format
 The writer places the unfamiliar proposal alongside familiar acts of collaboration, including finding opportunities and sharing information. The college may have been selected because a noticeboard lets a visitor address a community in ordinary language. A response is left voluntary and no contact address is supplied by the archive.
+The message also changes the audience of the research. A private instrument reading serves the three people carrying the device. A public notice can be questioned by anyone walking past. Venn’s strongest reason to use paper is that the crew can leave the question behind without expecting the reader to operate unfamiliar equipment.
 ## Which came first?
 The story places the poster before the printer trial. The later printout could be a test of the same design, a copy of the notice or another document altogether. The photograph of the copier yields no readable output. The two images cannot establish a production history.
 # The Departure
@@ -89,6 +92,7 @@ The late close view shows a disc and the roof edge, with a single clearly visibl
 Sorel accounts for the portable equipment. Ilex retains comparisons of ground cover and surface conditions, and Venn carries the provisional teaching model. The crew leave the building as a group of three in the written record. The close rooftop view depicts just one part of their return.
 ## Final cloak
 After boarding, the craft closes its bright aperture and shifts to full cloak. The register describes this as the end of visible activity above Coventry. It gives neither a destination nor a return date. In the story, the invitation on the board is the most public thing the crew leave behind.
+The three export separate accounts before the final cloak closes. Ilex records the observations that survived a second look. Venn preserves the questions that the human-facing notice could prompt. Sorel signs off the inventory of the temporary instruments. These accounts agree on the departure and leave the contents of the container unresolved.
 ## An unresolved connection
 The morning arrival, midday transfer and final departure each have a different visual character. They are treated as appearances of one craft because that makes the story coherent with the number of crew and the repeated use of the roof. A real investigation would need independent, timed records to support that identification.
 # Theories and Unanswered Questions
@@ -112,10 +116,25 @@ The story date and all phase times are editorial choices. The noticeboard transc
 ## Evidence exercise
 Compare the cropped impression of a scene with the high-resolution view. Note what the frame excludes, then write a caption that stays true even if your favourite explanation turns out to be wrong. You can do the entire exercise privately on paper.
 # About Project C-26
-Project C-26 is an independent educational and creative fiction project set at Coventry College. The visit, spacecraft, characters and research records are invented. Coventry College is a real institution and has neither endorsed the project nor participated in it. No actual extraterrestrial incident is being reported.
-## The photographs
-The source folder contained AI-edited photographs based on photographs of the college. This site publishes reviewed derivatives in two sizes, with unnecessary embedded metadata stripped and selected details obscured. The supplied files stay in their original location. No corresponding unedited source photographs were supplied for a before-and-after view.
-## Why a research archive?
-The organised register, formal captions and explanatory language invite close reading. Educational sites can look persuasive before their evidence has been checked. Project C-26 uses that effect openly. The design takes inspiration from the article-led organisation of the <a href="https://zapatopi.net/treeoctopus/">Pacific Northwest Tree Octopus website</a>.
-## How to use the archive
-Start with a photograph, compare it with the case report, then follow a cross-reference and look for an alternative explanation. The distinction between what the frame shows and what the story proposes is the central exercise. The website uses no accounts, analytics or submission forms. Searches and filters run in the browser.
+Project C-26 is an independent educational and creative fiction project set at Coventry College. The visit, spacecraft, characters and research records are invented. The college is a real institution and has no affiliation with the project. The archive presents no evidence of an actual extraterrestrial incident.
+## About Project C-26
+The source set consists of AI-edited images based on location photographs of the college. The site publishes reviewed copies with selected details obscured and embedded metadata stripped. No matched unedited originals were supplied for a before-and-after view. The form of the archive takes inspiration from the article-led <a href="https://zapatopi.net/treeoctopus/">Pacific Northwest Tree Octopus website</a>.
+The educational aim is digital literacy. A convincing image can support a fictional story while its provenance falls short of authentic evidence. Compare what each image visibly shows with the accompanying interpretation, then ask what an independent source would need to reveal to support it. Searches and filters run locally in the browser. Your language selection is saved on this device.
+## [about-the-creator] About the Creator
+Hi, I’m Nima, the creator of Project C-26.
+I created The Coventry College Alien Mystery as an independent creative and educational project combining storytelling, photography, artificial intelligence and web development.
+I wanted to turn familiar surroundings into an extraordinary fictional investigation and explore how digital technology shapes the way we understand images and information.
+Through this project, I hoped to encourage curiosity, imagination and critical thinking while showing what artificial intelligence makes possible as a creative tool.
+Thank you for exploring Project C-26.
+# Behind the Investigation
+The work began with photographs of an ordinary place. The Coventry College frontage, library, corridors and grounds gave the fiction a recognisable geography. AI-assisted edits added the spacecraft, visitors and instruments. The case reports then turned those scenes into a day with a consistent date, sequence and three recurring visitors.
+## From a location photograph to a fictional record
+The photograph supplies the setting. Editing adds subjects or changes relationships in the frame. The report can propose an interpretation that extends beyond what is visible. These are three distinct sources of information. In the cargo frame you can point to an object and lines above it. The file gives the object a role and leaves its contents unknown.
+The source set has no verified before-and-after pairs. Compare two published views as an exercise in reading frames. The main rooftop picture shows three silhouettes, while the alternate wide composite shows six. Their difference tells you something about editorial choices. Neither view documents a real headcount.
+## How the website was made
+Static HTML pages share styles, browser tools and a single photograph library. The archive separates a visual caption from a fictional observation report, and links each photo to its place in the timeline. The original English routes carry the same record identifiers as the four translations.
+## What makes an image credible?
+Look for shadows that disagree, repeated textures, hard edges, inconsistent perspective or a reflection that appears to belong to a different room. These clues can justify a closer look. Cropping, glare or compression can produce some of the same effects in ordinary photographs, and a skilled edit can avoid obvious seams.
+Check where the image first appeared, who published it, what source material is available and whether independent records put it in the same place and time. Read the caption after forming your own description and underline the claims that go beyond the pixels.
+## Questions to try
+<ol><li>Which three details could you describe before seeing the caption?</li><li>What explanation based on the glass could account for one detail in the cargo frame?</li><li>What would a contemporaneous photograph from outdoors tell you?</li><li>Which evidence would persuade you to revise your first explanation?</li></ol>
