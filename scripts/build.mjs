@@ -284,10 +284,10 @@ function build(locale, column){
     const sidebar = groups.map(([heading,indices]) => '<section><h2>' + ui(heading) + '</h2><ul>' + indices.map(i => '<li><a href="' + route(e(i)) +
       '"' + (entry.id === e(i).id ? ' aria-current="page"' : '') + '>' + esc(e(i).name) + '</a></li>').join('') + '</ul></section>').join('');
     const drawer = '<dialog id="mobile-drawer" aria-labelledby="drawer-title"><header class="drawer-title"><strong id="drawer-title">'+ui('navDrawer')+'</strong><button type="button" id="drawer-close" autofocus>'+ui('close')+'</button></header><div id="drawer-settings"></div><nav id="drawer-nav" aria-label="'+ui('navDrawer')+'">'+groups.map(([heading,indices],i)=>'<details name="c26-drawer-group"'+(indices.includes(index)?' open':'')+'><summary>'+glyphIcon(['menu','settings','language','settings','search','search','language'][i])+'<span>'+ui(heading)+'</span></summary><ul>'+indices.map(n=>'<li><a href="'+route(e(n))+'"'+(index===n?' aria-current="page"':'')+'>'+esc(e(n).name)+'</a></li>').join('')+'</ul></details>').join('')+'</nav></dialog>';
-    const navigation = '<nav class="mission-nav" aria-label="' + ui('mainNav') + '"><ul>' + groups.map(([heading,indices]) => {
+    const navigation = '<nav class="mission-nav" aria-label="' + ui('mainNav') + '"><ul>' + groups.map(([heading,indices],groupIndex) => {
       if(indices.length === 1) return '<li><a href="' + route(e(indices[0])) + '"' + (index === indices[0] ? ' aria-current="page"' : '') +
         '>' + ui(heading) + '</a></li>';
-      return '<li><details' + (indices.includes(index) ? ' class="current-group"' : '') + '><summary>' + ui(heading) +
+      return '<li><details' + (indices.includes(index) ? ' class="current-group"' : '') + '><summary>' + glyphIcon(['compass','route','visitors','orbit','frames','research','info'][groupIndex]) + '<span>' + ui(heading) + '</span>' +
         '</summary><ul>' + indices.map(i => '<li><a href="' + route(e(i)) + '"' +
         (index === i ? ' aria-current="page"' : '') + '>' + esc(e(i).name) + '</a></li>').join('') + '</ul></details></li>';
     }).join('') + '</ul></nav>';
@@ -321,12 +321,11 @@ function build(locale, column){
       (other.code === locale.code ? ' aria-current="true"' : '') + '>' + other.name + '</a></li>').join('') + '</ul></nav>';
     const searchIndex = locale.code === 'en' ? asset('js/search-index.js') : languagePath + 'search-index.js';
     const runtime = esc(JSON.stringify(Object.fromEntries(runtimeKeys.map(key => [key,t(key)]))));
-    const soundtrack = entry.id==='the-departure'?2:['mission-control','spacecraft','technology-lab','optical-cloaking-technology','extraterrestrial-technology','visitor-reconstruction'].includes(entry.id)?1:0;
-    const music = '<details class="music-player" id="music-player" hidden><summary>'+ui('musicPlayer')+' · <span id="music-title"></span></summary><div class="music-controls">'+
-      '<button type="button" id="audio-toggle" aria-pressed="false">'+ui('soundOff')+'</button><div class="control-row"><button type="button" id="music-previous">'+ui('musicPrevious')+'</button><button type="button" id="music-next">'+ui('musicNext')+'</button></div>'+
-      '<button type="button" id="music-mute" aria-pressed="false">'+ui('musicMute')+'</button><label>'+ui('volume')+'<input type="range" min="0" max="100" value="35" id="audio-volume"></label>'+
-      '<label>'+ui('musicProgress')+'<input type="range" id="music-progress" min="0" max="1" step=".25" value="0" disabled></label><output id="music-clock" dir="ltr"></output><p id="audio-status" role="status"></p>'+
-      '<audio id="ambient-track" preload="none" loop data-base="'+asset('audio/')+'" data-default="'+soundtrack+'"></audio></div></details>';
+    const ambient = '<audio id="ambient-track" preload="none" loop data-src="'+asset('audio/coventry-alien-silent-orbit.mp3')+'"></audio>';
+    const music = '<details class="music-player" id="music-player" hidden><summary class="icon-button" aria-label="'+ui('musicPlayer')+'">'+glyphIcon('music')+'<span>'+ui('musicPlayer')+'</span></summary><div class="music-controls">'+
+      '<button type="button" id="audio-toggle" aria-pressed="false">'+glyphIcon('play')+glyphIcon('pause')+'<span>'+ui('soundOff')+'</span></button>'+
+      '<button type="button" id="music-mute" aria-pressed="false">'+glyphIcon('speaker')+glyphIcon('mute')+'<span>'+ui('musicMute')+'</span></button>'+
+      '<label>'+ui('volume')+'<input type="range" min="0" max="100" value="40" id="audio-volume"></label><p id="audio-status" role="status"></p></div></details>';
     const preferences = '<div class="preferences" id="preferences"><label for="theme-select">' + ui('themeLabel') + '</label>' +
       controls('theme-select',[['extraterrestrial',t('themeExtraterrestrial')],['dark',t('themeDark')],['archive',t('themeArchive')]]) + '</div>';
     const featureScript = entry.id === 'virtual-mission-tour' ? 'mission-tour.js' : entry.id === 'visitor-reconstruction' ? 'visitor-entry.js' : entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : orbitRoutes.includes(entry.id) ? 'orbit-tools.js' : '';
@@ -346,7 +345,7 @@ function build(locale, column){
         '" imagesizes="100vw" fetchpriority="high"><link rel="preload" as="image" media="(min-width: 431px)" href="' + heroWide + '" imagesrcset="' + heroWideSet +
         '" imagesizes="' + heroImageSizes + '" fetchpriority="high">' : '') +
       '<link rel="stylesheet" href="' + asset('fonts/fonts.css') + '"><link rel="stylesheet" href="' + asset('css/archive.css') + '"><link rel="stylesheet" href="' + asset('css/experience.css') +
-      '"><link rel="stylesheet" href="' + asset('css/orbit.css') + '"><link rel="stylesheet" href="' + asset('css/immersive.css') + '"><script defer src="' +
+      '"><link rel="stylesheet" href="' + asset('css/orbit.css') + '"><link rel="stylesheet" href="' + asset('css/immersive.css') + '"><link rel="stylesheet" href="' + asset('css/desktop.css') + '"><script defer src="' +
       asset(missing && locale.code === 'en' ? 'js/error-page.js' : 'js/archive.js') + '"></script>' +
       (!missing || locale.code !== 'en' ? '<script defer src="' + asset('js/music.js') + '"></script>' : '') + (featureScript ? '<script defer src="' + asset('js/'+featureScript) + '"></script>' : '') + '</head><body id="top" data-base="' + languagePath + '" data-language="' + locale.code + '" data-page="' + entry.id + '" data-search-index="' + searchIndex + '" data-worker="' + rootPath + 'sw.js" data-ui="' + runtime +
       '"><a class="skip" href="#main">' + ui('skip') + '</a><div class="site"><header class="masthead"><div class="mast-line"><a class="identity" href="' + route(homeEntry) + '"><img src="' +
@@ -357,13 +356,13 @@ function build(locale, column){
       '<div class="extra-settings"><label><input type="checkbox" checked id="intro-setting"> '+ui('introSetting')+
       '</label>'+(isHome?'<button id="intro-replay" type="button">'+ui('replayIntro')+'</button>':'')+'</div></div></details>'+
       '<button type="button" class="icon-button" id="nav-toggle" aria-label="'+ui('sections')+'" aria-expanded="false" aria-controls="mobile-drawer" aria-haspopup="dialog">'+glyphIcon('menu')+
-      '</button></div></div>'+navigation+'</header>'+searchOverlay+drawer+
+      '</button></div></div>'+navigation+'</header>'+searchOverlay+drawer+ambient+
       (isHome?'<aside id="archive-intro" hidden><img width="84" height="84" src="'+asset('icons/c26.svg')+'" alt=""><strong><bdi>C-26</bdi> · '+ui('introAccess')+
         '</strong><button type="button" id="intro-skip">'+ui('skipIntro')+'</button></aside>':'')+
       '<div class="layout"><nav id="section-nav" class="sidebar" aria-label="' + ui('investigationSections') + '">' + sidebar + '</nav><main id="main" tabindex="-1">' + crumb +
       fictionNotice + (isHome ? '' : '<h1>' + esc(heading) + '</h1>') + (!isHome && !missing ? '<p class="deck">' + esc(entry.description) + '</p>' : '') +
       main + crosslinks + steps + '</main></div><footer><div class="footer-main"><img src="' + asset('icons/c26.svg') +
-      '" width="52" height="52" alt=""><div><p class="footer-edition"><bdi>' + ui('identity') + ' C-26</bdi><span>' + ui('edition6') + '</span></p><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p>'+ui('creatorRole')+'</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
+      '" width="52" height="52" alt=""><div><p class="footer-edition"><bdi>' + ui('identity') + ' C-26</bdi><span>' + ui('edition61') + '</span></p><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p>'+ui('creatorRole')+'</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
       ui('identity') + ' C-26</bdi></p></div></div><p>' + ui('footer') + ' ' + ui('disclosure') + '</p><nav aria-label="' +
       ui('quick') + '">' + link(creatorEntry,t('creatorLabel')) + link(aboutEntry) + link(e(12)) + link(e(18)) + '<a href="mailto:' + email + '">' + ui('contact') + ' · <bdi>' + email + '</bdi>' +
       '</a><a href="' + repository + '">' + ui('repository') + '</a>' + link(aboutEntry,t('privacy'),'#privacy') + '<a href="#top">' +

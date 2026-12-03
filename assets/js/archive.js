@@ -92,17 +92,32 @@ if(intro){
   if(!seen&&introSetting.checked&&doc.dataset.theme==='extraterrestrial')play();
 }
 
+const musicPanel=get('music-player');
+const headerAudio=()=>musicPanel.parentElement.classList.contains('header-tools');
 const menuGroups = [...document.querySelectorAll('.mission-nav details,.header-pop')];
 for(const group of menuGroups) {
   group.addEventListener('toggle',() => {
-    if(group.open) menuGroups.forEach(peer => { if(peer !== group) peer.open = false; });
+    if(group.open){
+      menuGroups.forEach(peer => { if(peer !== group) peer.open = false; });
+      if(headerAudio())musicPanel.open=false;
+    }
   });
   group.addEventListener('keydown',event => {
     if(event.key === 'Escape' && group.open) { group.open = false; group.querySelector('summary').focus(); }
+    if(group.closest('.mission-nav') && event.key==='ArrowDown' && event.target===group.querySelector('summary')){
+      event.preventDefault();group.open=true;group.querySelector('ul a')?.focus();
+    }
   });
 }
 document.addEventListener('pointerdown',event => {
   if(!event.target.closest('.mission-nav,.header-pop')) menuGroups.forEach(group => { group.open = false; });
+  if(headerAudio()&&!musicPanel.contains(event.target))musicPanel.open=false;
+});
+
+musicPanel.addEventListener('toggle',()=>{if(headerAudio()&&musicPanel.open)menuGroups.forEach(group=>{group.open=false;});});
+musicPanel.addEventListener('keydown',event=>{if(headerAudio()&&event.key==='Escape'&&musicPanel.open){musicPanel.open=false;musicPanel.querySelector('summary').focus();}});
+for(const group of document.querySelectorAll('.mission-nav details'))group.addEventListener('focusout',event=>{
+  if(event.relatedTarget && !group.contains(event.relatedTarget))group.open=false;
 });
 
 const copy = get('copy-creator-email');
@@ -131,13 +146,16 @@ const navToggle = get('nav-toggle');
 const drawer = get('mobile-drawer');
 const settingsMenu = document.querySelector('.settings-pop');
 function syncNav(){
+  doc.classList.toggle('compact-nav',mobile.matches);
   navToggle.hidden = !mobile.matches;
   sidebar.hidden = mobile.matches;
   if(mobile.matches){
     if(settingsMenu.parentElement!==get('drawer-settings'))get('drawer-settings').prepend(settingsMenu);
+    if(headerAudio())settingsMenu.querySelector('.preferences').after(musicPanel);
   } else {
     if(drawer.open)drawer.close();
     if(settingsMenu.parentElement!==navToggle.parentElement)navToggle.before(settingsMenu);
+    if(!headerAudio())settingsMenu.before(musicPanel);
   }
 }
 navToggle.addEventListener('click',()=>{

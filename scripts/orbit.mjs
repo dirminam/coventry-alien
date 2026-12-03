@@ -57,6 +57,18 @@ export function orbitPage({entry,t,ui,esc,href,link,image,photos,phases,phaseNot
  return '';
 }
 export const drawing={
+ compass:'<circle cx="12" cy="12" r="8"/><path d="m15 8-2 5-5 2 2-5 5-2Z"/>',
+ route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
+ visitors:'<path d="M12 20c-3-2-6-6-6-10a6 6 0 1 1 12 0c0 4-3 8-6 10Z"/><path d="m9 10 2 2m4-2-2 2"/>',
+ orbit:'<ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)"/><circle cx="12" cy="12" r="4"/>',
+ frames:'<rect x="5" y="6" width="14" height="12" rx="1"/><path d="m6 15 4-4 3 3 2-2 3 3"/><circle cx="15" cy="9" r=".7"/>',
+ research:'<path d="M7 4h10v16H7zM9 8h6m-6 4h6m-6 4h4"/>',
+ info:'<circle cx="12" cy="12" r="8"/><path d="M12 11v5m0-8v.1"/>',
+ music:'<path d="M9 18V6l11-2v11"/><ellipse cx="6.5" cy="18" rx="2.5" ry="2"/><ellipse cx="17.5" cy="15" rx="2.5" ry="2"/>',
+ play:'<path d="m8 5 12 7-12 7V5Z"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+ speaker:'<path d="M4 10h4l5-4v12l-5-4H4zM16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>',
+ mute:'<path d="M4 10h4l5-4v12l-5-4H4zM16 10l4 4m0-4-4 4"/>',
  search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
  language:'<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.6" ry="8"/><path d="M4 12h16"/>',
  settings:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 3v6m8 0v6m-6 0v6" stroke-width="3"/>',

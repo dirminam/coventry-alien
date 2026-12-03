@@ -113,9 +113,7 @@
       }
     });
   }
-  const media=get('ambient-track'), music=get('tour-music');
-  music.addEventListener('click',()=>get('audio-toggle').click());
-  for(const event of ['playing','pause','waiting'])media.addEventListener(event,()=>{music.textContent=media.paused?ui.soundOff:ui.soundOn;});
+  get('tour-music').addEventListener('click',()=>get('audio-toggle').click());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   addEventListener('hashchange',()=>{const i=scenes.findIndex(scene=>'#'+scene.id===location.hash);if(i>=0&&i!==selected)show(i,true);});
   get('tour-controls').hidden=false;

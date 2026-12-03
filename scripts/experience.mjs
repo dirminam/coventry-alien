@@ -36,6 +36,24 @@ function glyph(letter, hidden=''){
 }
 function glyphID(letter){ return 'C' + String(letters.indexOf(letter)+1).padStart(2,'0'); }
 
+// Keep the translated institution name intact while retaining the sign's colour order.
+const signWords = {
+  en:['Coventry','College'], fa:['کاونتری','کالج'], ar:['كوفنتري','كلية'],
+  ru:['Ковентри','колледже'], ro:['Coventry','Colegiul']
+};
+function signTitle(title,locale,esc){
+  const [city,college]=signWords[locale.code];
+  const words=title.split(new RegExp('('+city+'|'+college+')','u'));
+  const segments=new Intl.Segmenter(locale.lang,{granularity:'grapheme'});
+  return words.map(word=>{
+    if(word===college)return '<span class="sign-college">'+esc(word)+'</span>';
+    if(word!==city)return esc(word);
+    const letters=[...segments.segment(word)].map(part=>part.segment);
+    return '<span class="sign-city">'+letters.map((letter,index)=>
+      '<span class="sign-letter sign-'+Math.round(index*7/(letters.length-1))+'">'+esc(letter)+'</span>').join('')+'</span>';
+  }).join('');
+}
+
 export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes,strip,phaseLink,locale,table,photoExpansion,photoCount,phaseCount,routeCount,editionCount }){
   const id = entry.id;
   const diagram = (system,label) => '<svg class="lab-diagram" viewBox="0 0 320 166" role="img" aria-label="' + esc(label) +
@@ -51,8 +69,8 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
       ['statVisitors',Object.keys(profiles).length,'the-three-visitors'],
       ['statLanguage',editionCount,null]
     ];
-    return '<section class="mission-hero"><div class="mission-lede"><p class="hero-edition">'+ui('edition6')+'</p><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
-      ui('title') + '</h1><p class="mission-tagline">' + ui('heroLine') + '</p><div class="mission-actions">' +
+    return '<section class="mission-hero"><div class="mission-lede"><p class="hero-edition">'+ui('edition61')+'</p><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
+      signTitle(t('title'),locale,esc) + '</h1><p class="mission-tagline">' + ui('heroLine') + '</p><div class="mission-actions">' +
       '<a class="action primary" href="' + href('investigation-timeline') + '">' + ui('openChronology') + '</a><a class="action" href="' +
       href('photographic-archive') + '">' + ui('openPhotos') + '</a></div></div>' + figure(1,true,heroImageSizes) +
       '<div class="mission-detail"><p class="mission-summary">' + ui('homeStandfirst') +

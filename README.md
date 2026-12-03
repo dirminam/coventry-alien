@@ -1,4 +1,4 @@
-# Project C-26 · Version 6.0 — Immersive Experience
+# Project C-26 · Version 6.1 — Desktop Edition
 
 **The Coventry College Alien Mystery** is an independent educational fiction archive created and founded by Nima Dirmina. It follows an imagined visit by three extraterrestrial researchers on Wednesday, 2 December 2026. Its photographs are AI-assisted reconstructions made from supplied location photographs. The project has no affiliation with Coventry College.
 
@@ -27,7 +27,7 @@ Run `node scripts/serve.mjs` from the repository root with Node.js 20 or newer. 
 
 ## Ultimate Edition
 
-Version 6.0 serves 165 indexable pages, five language editions, three themes and 47 approved photo records. It refines the existing interface and tools, including the left-to-right and right-to-left layouts, metallic insignia and ND monogram, responsive arrival photograph, compact disclosure, persistent controls and case typography.
+Version 6.1 serves 165 indexable pages, five language editions, three themes and 47 approved photo records. It refines the existing interface and tools, including the left-to-right and right-to-left layouts, metallic insignia and ND monogram, responsive arrival photograph, compact disclosure, persistent controls and case typography.
 
 The existing palette and component layers are in `assets/css/archive.css`, `experience.css` and `orbit.css`. The latter holds the shared Ultimate Edition treatments. The builder keeps the five localised release labels, disclosure and creator history in `content/orbit.psv`.
 
@@ -35,18 +35,26 @@ The arrival image adds 540- and 900-pixel WebP candidates made from the approved
 
 The intro returns keyboard focus to a visible control. Background visual motion pauses when the document is hidden. The spacecraft renders on demand and keeps its cloak intensity when the motion preference changes.
 
+## Desktop edition
+
+Version 6.1 uses an expanded desktop frame, controlled heading sizes, compact icon menus and a contained photograph in the home composition. The approved mobile drawer and page layout continue to use the existing breakpoints. The desktop-only overrides and title palette live in `assets/css/desktop.css`.
+
+The title's sign hues were sampled from the owner's supplied exterior reference. The sampled sequence for Coventry is approximately `#375596 #386bae #387cbf #4685b0 #a0ab58 #66aa59 #418278 #385660`, with College near `#3f81c4` after rejecting bevels and shadows. The styles adjust these colours for contrast in the light and dark themes. The translated institution names remain text, and the reference photo is private and excluded from the archive.
+
+The supplied recording is exported reproducibly with `ffmpeg -i Coventry_Alien_Silent_Orbit.wav -c:a libmp3lame -q:a 2 -map_metadata -1 coventry-alien-silent-orbit.mp3`. The production player uses that single file and preserves volume and pause settings without modifying the WAV.
+
 ## Immersive features
 
-- **Mission soundtrack.** The original stereo cues are *Beyond the Signal* (2:24), *Unknown Frequency* (2:00), and *Return to the Stars* (2:00). Nima Dirmina's project supplies the creative direction. The rendered cues are original procedural audio produced for Project C-26. Run `python scripts/prepare_soundtrack.py <ffmpeg executable>` with FFmpeg and libmp3lame to reproduce the MP3s. The prior short WAV remains a compatibility fallback. Media loads on activation, with cached byte ranges managed by the browser and host. One player controls each document, with cross-tab arbitration where BroadcastChannel is supported. Full document navigation can cause a short gap while media buffers.
+- **Mission soundtrack.** Coventry Alien Silent Orbit is the sole supplied recording. The source WAV remains outside the repository. The deployed 90-second MP3 is 44.1 kHz stereo, encoded with LAME VBR quality 2. The export preserves the channels and sample rate and applies no effects or normalisation.
 - **Visitor reconstruction.** The lab uses original parametric WebGL meshes based on the archive's neutral grey figures, with individual scalp, brow, hand and height parameters. These differences are artistic interpretations because the edited photographs do not establish fixed biometrics. The viewer draws textured-looking details procedurally in the shader, uses lightweight lighting and suspends its idle updates offscreen. Existing dossier drawings remain the static fallback. The meshes are stylised and do not use scanned skin, rigging or photogrammetry.
 - **Virtual Mission Tour.** The 19 scenes use existing photo IDs and timeline phases. Edit the order and selected records in `scripts/immersive.mjs`. Every scene uses the case chronology and links to its phase and archive record. The tour uses flat photography and a local chapter bookmark. The archived phase 3 outline illustrates the approach to cloaking, since the archive has no image of fully invisible craft.
-- **Navigation.** The mobile drawer uses the same generated groups and routes as desktop navigation. It supports Escape, backdrop dismissal, automatic destination closure and focus return. Mobile Settings contains language-independent preference controls and the same soundtrack player as desktop Settings.
+- **Navigation.** The mobile drawer uses the same generated groups and routes as desktop navigation. It supports Escape, backdrop dismissal, automatic destination closure and focus return. Mobile Settings contains language-independent preference controls and the same soundtrack player as the desktop music menu.
 
 Add translations for new controls in `content/immersive.psv`. Localised titles and summaries for the two new routes are in `content/immersive-pages.psv`. The site still uses the 47 approved archive photographs, with their stable IDs and untouched published bytes.
 
 ## Design system and research tools
 
-The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The settings menu also controls a short optional introduction and the audio volume. The theme selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Open **Settings → Mission soundtrack** to play, pause, switch cues, seek or mute. New sessions start silent. The browser keeps track, position and playback intent for the current tab and keeps volume and mute across sessions. On touch WebKit, a new page offers Play at the saved position so a stalled automatic request cannot hold the controls. Other browsers resume automatically when permitted, or offer Play if continuation fails. The six font families are self-hosted as script subsets with their OFL licences in `assets/fonts/`.
+The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The settings menu also controls a short optional introduction and the audio volume. The theme selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Open the desktop music menu or **Settings → Mission soundtrack** on mobile for Play/Pause, mute and volume. The recording loops and resumes from the same position when the browser permits playback. If the browser requires activation, it starts on a trusted interaction. Manual Pause is remembered across pages and visits. Volume and mute are stored locally, and only one tab plays at a time. The six font families are self-hosted as script subsets with their OFL licences in `assets/fonts/`.
 
 The SVG emblem, light and monochrome variants, primary wordmark, visitor diagrams and ND monogram live in `assets/icons/`. The mobile icons and social artwork can be regenerated with `python scripts/prepare_artwork.py --artwork-only --social-fonts C:/Windows/Fonts`.
 
@@ -88,7 +96,6 @@ The new records use the existing 20 phases. Photographs supply additional views 
 
 - Edit the new title, caption and report in `content/ref2.psv` and the translated phase notes in `content/ref2-notes.psv`. Maintain the block order to keep permanent IDs.
 - The approved source digests live in `content/ref2-sources.json`. Use `python scripts/prepare_ref2.py "<path to Desktop/alien/ref2>"` with Pillow to regenerate the three WebP sizes. The helper reads the originals and applies the reviewed privacy masks before export.
-- The music reuses the original drone frequencies and adds an evolving harmonic layer. Regenerate the published WAV with `python scripts/prepare_audio.py`. The static player uses one media element, loads on demand, and follows the browser's playback policy.
 
 ## Maintain the photograph archive
 
@@ -108,7 +115,7 @@ The service worker registers after a home page loads. It requests the network fi
 
 Publish the root of `main` under GitHub repository **Settings → Pages → Deploy from a branch**. The committed `.nojekyll` enables direct static publishing. After pushing, check the live home page, archive, high-resolution assets and a missing URL. The project mount is `/coventry-alien/`, also used by the custom 404 at arbitrary URL depths.
 
-Run `node scripts/check-browser.mjs` for the browser suite. Set `C26_BREAKPOINT_MATRIX=1` to check every page between 320 and 1920 CSS pixels at eight specified widths. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-6-local/` or `qa-output/version-6-live/`.
+Run `node scripts/check-browser.mjs` for the browser suite. Set `C26_BREAKPOINT_MATRIX=1` to check every page between 320 and 1920 CSS pixels at eight specified widths. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-6-1-local/` or `qa-output/version-6-1-live/`.
 
 ## Search Console and analytics
 

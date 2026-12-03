@@ -1,9 +1,9 @@
 'use strict';
 
 const cachePrefix = 'c26-pages-';
-const cacheName = cachePrefix + '6.0.1';
+const cacheName = cachePrefix + '6.1.0';
 const scope = new URL(self.registration.scope);
-const shell = ['index.html','assets/css/archive.css','assets/css/experience.css','assets/css/orbit.css','assets/css/immersive.css','assets/fonts/fonts.css','assets/js/archive.js','assets/js/music.js','assets/icons/favicon.svg','assets/icons/c26.svg'];
+const shell = ['index.html','assets/css/archive.css','assets/css/experience.css','assets/css/orbit.css','assets/css/immersive.css','assets/css/desktop.css','assets/fonts/fonts.css','assets/js/archive.js','assets/js/music.js','assets/icons/favicon.svg','assets/icons/c26.svg'];
 
 self.addEventListener('install',event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell.map(path => new URL(path,scope)))).then(() => self.skipWaiting()));

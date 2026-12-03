@@ -1,0 +1,145 @@
+/* Sign-face hues from the supplied reference. The tone values compensate for
+   shade on the raised sign and contrast against each display theme. */
+.sign-letter{color:var(--sign-colour)}
+.sign-0{--sign-colour:#769bea}
+.sign-1{--sign-colour:#609ce5}
+.sign-2{--sign-colour:#63abe8}
+.sign-3{--sign-colour:#72b7dd}
+.sign-4{--sign-colour:#cbd46f}
+.sign-5{--sign-colour:#86c875}
+.sign-6{--sign-colour:#62b9aa}
+.sign-7{--sign-colour:#699da8}
+.sign-college{color:#6ab2ef}
+:root[data-theme=archive] .sign-0{--sign-colour:#375596}
+:root[data-theme=archive] .sign-1{--sign-colour:#2d609e}
+:root[data-theme=archive] .sign-2{--sign-colour:#26699b}
+:root[data-theme=archive] .sign-3{--sign-colour:#296c87}
+:root[data-theme=archive] .sign-4{--sign-colour:#60691d}
+:root[data-theme=archive] .sign-5{--sign-colour:#426c38}
+:root[data-theme=archive] .sign-6{--sign-colour:#2d6861}
+:root[data-theme=archive] .sign-7{--sign-colour:#375e68}
+:root[data-theme=archive] .sign-college{color:#28669c}
+@media(forced-colors:active){.sign-letter,.sign-college{color:CanvasText}}
+.music-controls button{display:flex;align-items:center;gap:.6rem;text-align:start}
+.music-controls button svg,.music-player summary svg{flex:none}
+.music-controls [hidden]{display:none!important}
+@media (min-width:741px) and (min-height:501px), (min-width:941px), (min-width:741px) and (pointer:fine), (min-width:741px) and (pointer:none) {
+  :root:not(.compact-nav) {--horizon:clamp(79rem,94vw,140rem);--desktop-inset:clamp(1.15rem,3.1vw,4.3rem)}
+  :root:not(.compact-nav) .site {inline-size:min(100%,var(--horizon))}
+  :root:not(.compact-nav) .masthead {
+    background:linear-gradient(120deg,var(--mast) 44%,var(--mast-solid));
+    border-block-end:1px solid var(--mast-edge)
+  }
+  :root:not(.compact-nav) .mast-line {min-block-size:3.9rem;padding-inline:var(--desktop-inset)}
+  :root:not(.compact-nav) .mast-line .identity img {width:2.75rem;height:2.75rem}
+  :root:not(.compact-nav) .masthead .mission-nav {background:transparent}
+  :root:not(.compact-nav) .masthead .mission-nav>ul {
+    padding-inline:var(--desktop-inset);gap:.2rem clamp(.18rem,1vw,1rem)
+  }
+  :root:not(.compact-nav) .masthead .mission-nav>ul>li {min-inline-size:0}
+  :root:not(.compact-nav) .masthead .mission-nav summary {
+    display:flex;align-items:center;gap:.42em;min-block-size:2.75rem;padding:.55rem .65rem;
+    border-radius:.28rem .28rem 0 0;white-space:nowrap
+  }
+  :root:not(.compact-nav) .mission-nav summary svg{inline-size:1rem;block-size:1rem;color:var(--signal);flex:none}
+  :root:not(.compact-nav) .mission-nav summary::after {
+    content:"";display:inline-block;inline-size:.32rem;block-size:.32rem;flex:none;
+    margin-inline-start:.2em;border-inline-end:1px solid var(--signal);border-block-end:1px solid var(--signal);
+    transform:rotate(45deg);transition:transform 140ms ease
+  }
+  :root:not(.compact-nav) .mission-nav details[open]>summary::after{transform:rotate(225deg)}
+  :root:not(.compact-nav) .mission-nav details ul {
+    padding:.42rem;inline-size:clamp(12rem,22vw,19rem);max-inline-size:calc(100vw - 1rem);
+    background:var(--mast-solid);color:var(--mast-text);border:1px solid var(--frame);
+    border-block-start:2px solid var(--accent);border-radius:0 0 .48rem .48rem;
+    box-shadow:0 .72rem 1.95rem #0006
+  }
+  :root:not(.compact-nav) .mission-nav details ul a {
+    min-block-size:2.24rem;display:flex;align-items:center;color:var(--mast-text);
+    border-radius:.23rem;padding:.34rem .58rem;line-height:1.32
+  }
+  :root:not(.compact-nav) .mission-nav details ul a:is(:hover,:focus-visible,[aria-current=page]){
+    background:var(--surface-3);text-decoration:underline;color:var(--ink)
+  }
+  :root:not(.compact-nav) .mission-nav li:nth-last-child(-n+2) details ul{inset-inline: auto 0}
+  :root:not(.compact-nav) .header-tools>.music-player{margin:0;padding:0}
+  :root:not(.compact-nav) .header-tools>.music-player>summary{margin:0;padding:0 .58rem}
+  :root:not(.compact-nav) .header-tools>.music-player>summary span{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+  }
+  :root:not(.compact-nav) .header-tools>.music-player>.music-controls{
+    position:absolute;inset-block-start:100%;inset-inline-end:0;min-inline-size:13.75rem;padding:.7rem;
+    margin:0;border:1px solid var(--mast-edge);border-radius:.36rem;background:var(--mast-solid);box-shadow:0 .65rem 1.6rem #0006
+  }
+
+  :root:not(.compact-nav) body[data-page=home] main>.disclosure-compact{padding-inline:var(--desktop-inset)}
+  :root:not(.compact-nav) .mission-hero{
+    grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    grid-template-rows:auto 1fr;align-content:center;gap:0 clamp(1rem,2.9vw,4rem);
+    padding:clamp(1.5rem,3.1vw,4rem) var(--desktop-inset);
+    min-block-size:0
+  }
+  :root:not(.compact-nav) .mission-hero :is(.mission-lede,.mission-detail){padding:0}
+  :root:not(.compact-nav) .mission-hero .mission-lede{align-self:end}
+  :root:not(.compact-nav) .mission-hero .mission-detail{align-self:start}
+  :root:not(.compact-nav) .mission-hero h1{
+    max-inline-size:17.5ch;font-size:clamp(2rem,3.45vw,3.35rem);line-height:1.1;
+    letter-spacing:-.029em;margin-block:0 .4em
+  }
+  :root[dir=rtl]:not(.compact-nav) .mission-hero h1{letter-spacing:normal;line-height:1.32;max-inline-size:18ch}
+  :root:not(.compact-nav) .hero-edition{margin-block-end:.66rem}
+  :root:not(.compact-nav) .mission-hero .mission-tagline{margin-block-end:1rem}
+  :root:not(.compact-nav) .mission-hero .mission-actions{margin-block-end:.3rem}
+  :root:not(.compact-nav) .mission-hero .mission-summary{font-size:clamp(.975rem,1.12vw,1.13rem);max-inline-size:51ch}
+  :root:not(.compact-nav) .mission-hero .doc-photo {
+    grid-column:2;grid-row:1 / span 2;align-self:center;width:100%;min-width:0;
+    border:1px solid var(--frame);border-radius:.42rem;
+    box-shadow:0 .9rem 2.5rem #0003;
+  }
+  :root:not(.compact-nav) .mission-hero .doc-photo a{
+    padding:.48rem;background:radial-gradient(ellipse at 50% 50%,var(--surface-3),var(--canvas));
+  }
+  :root:not(.compact-nav)[data-theme=archive] .mission-hero .doc-photo a{background:var(--surface-2)}
+  :root:not(.compact-nav) .mission-hero .doc-photo a::after{opacity:.35}
+  :root:not(.compact-nav) .mission-hero .doc-photo img{
+    block-size:clamp(22rem,calc(65vh - 2rem),36rem);max-inline-size:100%;
+    object-fit:contain;object-position:center
+  }
+  :root:not(.compact-nav) .mission-hero .doc-photo figcaption{padding:.53rem .72rem}
+  :root:not(.compact-nav) body[data-page=home] main>.register{margin-inline:var(--desktop-inset)}
+  :root:not(.compact-nav) body:not([data-page=home]) .layout{
+    grid-template-columns:clamp(11.2rem,15.3vw,16.75rem) minmax(0,1fr);
+  }
+  :root:not(.compact-nav) .sidebar h2{padding-inline:.26rem}
+  :root:not(.compact-nav) .sidebar a{font-size:.9rem;line-height:1.39;padding-block:.32rem}
+  :root:not(.compact-nav) main{padding-inline:var(--desktop-inset)}
+  :root:not(.compact-nav) body[data-page=home] main{padding-inline:0}
+  :root:not(.compact-nav) .article-body{max-inline-size:76ch}
+  :root:not(.compact-nav) main>.deck{max-inline-size:67ch}
+  :root:not(.compact-nav) .article-lead{gap:clamp(.8rem,2.2vw,2.3rem)}
+  :root:not(.compact-nav) :is(.orbit-console,.visitor-stage,.ship-stage,.tour-scene figure){
+    border-radius:.54rem;box-shadow:inset 0 1px var(--line-soft),0 .7rem 1.85rem #0002
+  }
+  :root:not(.compact-nav) .tour-scene figure{max-inline-size:70rem}
+  :root:not(.compact-nav) .archive-item .enlarge img{block-size:100%;object-fit:contain}
+}
+@media(min-width:1550px){
+  :root:not(.compact-nav) .archive-grid[data-view=grid]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root:not(.compact-nav) .archive-grid:not([data-view]){grid-template-columns:repeat(3,minmax(0,1fr))}
+  :root:not(.compact-nav) .archive-grid[data-view=index]{grid-template-columns:1fr}
+}
+@media(min-width:2200px){
+  :root:not(.compact-nav){font-size:clamp(1rem,.79vw,1.18rem)}
+  :root:not(.compact-nav) .mission-hero .doc-photo img{block-size:clamp(33rem,61vh,43rem)}
+  :root:not(.compact-nav) .mast-line{min-block-size:4.12rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  .mission-nav summary::after{transition:none!important}
+}
+.music-controls #audio-toggle:not([aria-pressed=true]):not([data-pending=true]) svg:nth-child(2),
+.music-controls #audio-toggle:is([aria-pressed=true],[data-pending=true]) svg:first-child,
+.music-controls #music-mute:not([aria-pressed=true]) svg:nth-child(2),
+.music-controls #music-mute[aria-pressed=true] svg:first-child{display:none}
+@media(max-width:740px),(max-width:940px) and (max-height:500px) and (pointer:coarse) {
+  #drawer-settings .music-player > summary{min-width:0;background:transparent;border:0}
+}

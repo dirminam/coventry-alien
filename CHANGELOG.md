@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 6.1 — Desktop Edition
+
+- Refined the desktop header, icon menus, homepage composition, photographs and article layouts for laptop through 4K sizes.
+- Applied the individual Coventry signage colours to the homepage heading with contrasting theme variants.
+- Replaced the generated catalogue with the owner's sole recording and compact play, pause, mute and volume controls.
+- Added permitted autoplay, first-interaction recovery, saved-position handoff and persistent manual pause.
+- Preserved the approved mobile drawer, three themes, all five languages, 165 pages and 47 archive photographs.
+
 ## Version 6.0 — Immersive Experience
 
 - Added a local three-track original soundtrack and a player with fade, seek, mute, looping, saved position and cross-tab ownership.
