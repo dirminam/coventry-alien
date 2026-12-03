@@ -1,4 +1,4 @@
-# Project C-26 · Version 4.0
+# Project C-26 · Version 5.0 — Ultimate Edition
 
 **The Coventry College Alien Mystery** is an independent educational fiction archive created and founded by Nima Dirmina. It follows an imagined visit by three extraterrestrial researchers on Wednesday, 2 December 2026. Its photographs are AI-assisted reconstructions made from supplied location photographs. The project has no affiliation with Coventry College.
 
@@ -24,6 +24,16 @@ Run `node scripts/serve.mjs` from the repository root with Node.js 20 or newer. 
 | `scripts/` | Local preview, site generation and offline photograph preparation |
 | `404.html`, `sitemap.xml`, `robots.txt` | GitHub Pages fallback and search discovery files |
 | `manifest.webmanifest`, `sw.js` | Optional install metadata and network-first offline support |
+
+## Ultimate Edition
+
+Version 5.0 keeps the 155 pages, five language editions, three themes and 21 approved photo records. It refines the existing interface and tools, including the left-to-right and right-to-left layouts, metallic insignia and ND monogram, responsive arrival photograph, compact disclosure, persistent controls and case typography.
+
+The existing palette and component layers are in `assets/css/archive.css`, `experience.css` and `orbit.css`. The latter holds the shared Ultimate Edition treatments. The builder keeps the five localised release labels, disclosure and creator history in `content/orbit.psv`.
+
+The arrival image adds 540- and 900-pixel WebP candidates made from the approved high-resolution derivative. Desktop framing concentrates on the disc and college frontage. Narrow layouts retain the full composition. Source and archive photographs remain unchanged. Regenerate the arrival derivatives and matching app and sharing artwork with `python scripts/prepare_artwork.py --artwork-only --social-fonts C:/Windows/Fonts`.
+
+The intro returns keyboard focus to a visible control. Background motion and environmental audio pause when the document is hidden. The spacecraft renders on demand and keeps its cloak intensity when the motion preference changes.
 
 ## Design system and research tools
 
@@ -65,7 +75,7 @@ The English page addresses and record anchors are stable. The selected language 
 
 Keep the private originals outside the repository. Review identifiable people, vehicle registrations, readable private material, embedded metadata and provenance. Each published photograph receives a phase, location, category, alt text, caption and fictional report.
 
-The offline helper uses Pillow and the source checksums and privacy masks in `scripts/prepare_photos.py`. Run `python scripts/prepare_photos.py "<path to the Desktop alien folder>"` to export the reviewed previews and full-resolution WebPs. Run `python scripts/prepare_artwork.py` afterward to refresh shared 360-pixel thumbnails. To regenerate the optional social card too, pass `--social-fonts C:/Windows/Fonts` or a folder with the Georgia and Arial fonts. Check all derivatives whenever the source or masks change.
+The offline helper uses Pillow and the source checksums and privacy masks in `scripts/prepare_photos.py`. Run `python scripts/prepare_photos.py "<path to the Desktop alien folder>"` to export the reviewed previews and full-resolution WebPs. Run `python scripts/prepare_artwork.py` afterward to refresh shared 360-pixel thumbnails. To regenerate the optional social card too, pass `--social-fonts C:/Windows/Fonts` or a folder with the Arial font. Check all derivatives whenever the source or masks change.
 
 For a new photograph, append its SHA-256 to the helper’s source list, add relevant masks and add its record to `content/photos.tsv` and each locale’s `photos.psv`. IDs currently follow the source table order. Append records to preserve existing deep links or explicitly recheck all IDs when changing the order. Update the width and height metadata in the generator when adding a photograph with different proportions. Regenerate the site after exporting derivatives.
 
@@ -79,7 +89,7 @@ The service worker registers after a home page loads. It requests the network fi
 
 Publish the root of `main` under GitHub repository **Settings → Pages → Deploy from a branch**. The committed `.nojekyll` enables direct static publishing. After pushing, check the live home page, archive, high-resolution assets and a missing URL. The project mount is `/coventry-alien/`, also used by the custom 404 at arbitrary URL depths.
 
-Run `node scripts/check-browser.mjs` for the browser suite. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-4-local/` or `qa-output/version-4-live/`.
+Run `node scripts/check-browser.mjs` for the browser suite. Set `C26_BREAKPOINT_MATRIX=1` to check every page between 320 and 1920 CSS pixels at eight specified widths. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-5-local/` or `qa-output/version-5-live/`.
 
 ## Search Console and analytics
 

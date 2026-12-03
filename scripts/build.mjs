@@ -151,13 +151,22 @@ function build(locale, column){
     const link = (target, text=target.name, hash='') => '<a href="' + route(target) + hash + '">' + esc(text) + '</a>';
     const imagePath = (photo,full=false) => asset('images/' + (full ? 'full/' : '') + photo.file + '.webp');
     const mainImageSizes = '(max-width: 525px) 83vw, (max-width: 940px) 42vw, 400px';
+    const heroImageSizes = '(max-width: 740px) 100vw, (max-width: 1440px) 53vw, 840px';
+    const heroThumb = asset('images/thumbs/' + photos[0].file + '.webp');
+    const heroCompact = asset('images/c26-arrival-540.webp');
+    const heroWide = asset('images/c26-arrival-900.webp');
+    const heroMobileSet = heroThumb + ' 360w, ' + heroCompact + ' 540w';
+    const heroWideSet = heroMobileSet + ', ' + heroWide + ' 900w';
     const stripImageSizes = '(max-width: 525px) 37vw, (max-width: 940px) 28vw, 300px';
     const image = (photo,eager=false,sizes=mainImageSizes) => {
+      const hero = eager && photo.id === photos[0].id;
       const [width,height] = photo.dimensions;
       const preview = asset('images/thumbs/' + photo.file + '.webp');
       const thumb = existsSync(path.join(root,'assets/images/thumbs',photo.file + '.webp'));
-      return '<img src="' + imagePath(photo) + '"' + (thumb ? ' srcset="' + preview + ' 360w, ' + imagePath(photo) + ' ' + width + 'w" sizes="' + sizes + '"' : '') +
+      const srcset = hero ? heroWideSet : preview + ' 360w, ' + imagePath(photo) + ' ' + width + 'w';
+      const rendered = '<img src="' + imagePath(photo) + '"' + (thumb ? ' srcset="' + srcset + '" sizes="' + sizes + '"' : '') +
         ' width="' + width + '" height="' + height + '" alt="' + esc(photo.alt) + '" ' + (eager ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async">';
+      return hero ? '<picture><source media="(max-width: 430px)" srcset="' + heroMobileSet + '" sizes="100vw">' + rendered + '</picture>' : rendered;
     };
     const figure = (number,eager=false,sizes=mainImageSizes) => {
       const photo = photos[number-1];
@@ -218,7 +227,7 @@ function build(locale, column){
       image,photos,phases,phaseLink,num,archivePath:route(archiveEntry),editionCount:locales.length,visitorCount:Object.keys(profiles).length
     }) : extension({
       entry,t,ui,esc,asset,href:id => route(entryById(id)),link:id => link(entryById(id)),
-      figure,strip:photoStrip,phaseLink,locale,table,photoCount:photos.length,phaseCount:phases.length,
+      figure,heroImageSizes,strip:photoStrip,phaseLink,locale,table,photoCount:photos.length,phaseCount:phases.length,
       routeCount:entries.length,editionCount:locales.length
     }));
     let main;
@@ -288,15 +297,16 @@ function build(locale, column){
       ui('searchLabel')+'</label><input type="search" id="site-query" list="search-suggestions" autocomplete="off" required placeholder="'+ui('searchPlaceholder')+
       '"><button type="submit">'+ui('search')+'</button></form><section id="search-panel" hidden><label class="search-filter">'+ui('searchCategory')+
       controls('search-category',[['',t('resultAll')]])+'</label><p id="search-count" role="status"></p><ul id="search-results"></ul></section><datalist id="search-suggestions"></datalist></dialog>';
-    const fictionNotice = '<p class="disclosure"><strong>' + ui('fiction') + '</strong> ' + ui('disclosure') +
+    const fictionNotice = isHome ? '<p class="disclosure disclosure-compact"><strong>' + ui('compactFiction') + '</strong> ' + link(aboutEntry,t('aboutLink')) + '</p>' :
+      '<p class="disclosure"><strong>' + ui('fiction') + '</strong> ' + ui('disclosure') +
       (isAbout ? '' : ' ' + link(aboutEntry,t('aboutLink')) + '.') + '</p>';
     return '<!doctype html>\n<html lang="' + locale.lang + '" dir="' + locale.dir + '" data-theme="extraterrestrial"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>' +
       esc(heading + ' | C-26') + '</title><meta name="description" content="' + esc(description) + '">' + meta + '<link rel="icon" href="' + asset('icons/favicon.svg') +
       '" type="image/svg+xml"><link rel="apple-touch-icon" href="' + asset('icons/mobile-192.png') + '"><link rel="manifest" href="' + rootPath +
-      'manifest.webmanifest"><meta name="theme-color" content="#0a1421"><script>document.documentElement.classList.add("js");try{const v=localStorage.getItem("c26-theme");if(["archive","dark","extraterrestrial"].includes(v))document.documentElement.dataset.theme=v}catch{}</script>' +
-      (isHome ? '<link rel="preload" as="image" href="' + imagePath(photos[0]) + '" imagesrcset="' +
-        asset('images/thumbs/'+photos[0].file+'.webp') + ' 360w, ' + imagePath(photos[0]) + ' ' + photos[0].dimensions[0] +
-        'w" imagesizes="' + mainImageSizes + '">' : '') +
+      'manifest.webmanifest"><meta name="theme-color" content="#080e15"><script>document.documentElement.classList.add("js");try{const v=localStorage.getItem("c26-theme");if(["archive","dark","extraterrestrial"].includes(v))document.documentElement.dataset.theme=v}catch{}</script>' +
+      (isHome ? '<link rel="preload" as="image" media="(max-width: 430px)" href="' + heroCompact + '" imagesrcset="' + heroMobileSet +
+        '" imagesizes="100vw" fetchpriority="high"><link rel="preload" as="image" media="(min-width: 431px)" href="' + heroWide + '" imagesrcset="' + heroWideSet +
+        '" imagesizes="' + heroImageSizes + '" fetchpriority="high">' : '') +
       '<link rel="stylesheet" href="' + asset('fonts/fonts.css') + '"><link rel="stylesheet" href="' + asset('css/archive.css') + '"><link rel="stylesheet" href="' + asset('css/experience.css') +
       '"><link rel="stylesheet" href="' + asset('css/orbit.css') + '"><script defer src="' +
       asset(missing && locale.code === 'en' ? 'js/error-page.js' : 'js/archive.js') + '"></script>' +
@@ -304,7 +314,7 @@ function build(locale, column){
       '"><a class="skip" href="#main">' + ui('skip') + '</a><div class="site"><header class="masthead"><div class="mast-line"><a class="identity" href="' + route(homeEntry) + '"><img src="' +
       asset('icons/c26.svg') + '" width="60" height="60" alt=""><span><strong>' + ui('identity') + ' ' + bdi('C-26') +
       '</strong></span></a><div class="header-tools"><button type="button" class="icon-button" id="search-open" aria-label="'+ui('searchLabel')+'" aria-haspopup="dialog">'+glyphIcon('search')+
-      '</button><details class="header-pop"><summary class="icon-button" aria-label="'+ui('languages')+'">'+glyphIcon('language')+'<bdi>'+locale.code.toUpperCase()+'</bdi></summary>'+selector+
+      '</button><details class="header-pop"><summary class="icon-button" aria-label="'+locale.code.toUpperCase()+' · '+ui('languages')+'">'+glyphIcon('language')+'<bdi>'+locale.code.toUpperCase()+'</bdi></summary>'+selector+
       '</details><details class="header-pop settings-pop"><summary class="icon-button" aria-label="'+ui('settings')+'">'+glyphIcon('settings')+'</summary><div class="settings-inner">'+preferences+
       '<div class="extra-settings"><label>'+ui('volume')+'<input type="range" min="0" max="100" value="35" id="audio-volume"></label><label><input type="checkbox" checked id="intro-setting"> '+ui('introSetting')+
       '</label>'+(isHome?'<button id="intro-replay" type="button">'+ui('replayIntro')+'</button>':'')+'</div></div></details>'+
@@ -315,7 +325,7 @@ function build(locale, column){
       '<div class="layout"><nav id="section-nav" class="sidebar" aria-label="' + ui('investigationSections') + '">' + sidebar + '</nav><main id="main" tabindex="-1">' + crumb +
       fictionNotice + (isHome ? '' : '<h1>' + esc(heading) + '</h1>') + (!isHome && !missing ? '<p class="deck">' + esc(entry.description) + '</p>' : '') +
       main + crosslinks + steps + '</main></div><footer><div class="footer-main"><img src="' + asset('icons/c26.svg') +
-      '" width="52" height="52" alt=""><div><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p>'+ui('creatorRole')+'</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
+      '" width="52" height="52" alt=""><div><p class="footer-edition"><bdi>' + ui('identity') + ' C-26</bdi><span>' + ui('ultimateEdition') + '</span></p><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p>'+ui('creatorRole')+'</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
       ui('identity') + ' C-26</bdi></p></div></div><p>' + ui('footer') + ' ' + ui('disclosure') + '</p><nav aria-label="' +
       ui('quick') + '">' + link(creatorEntry,t('creatorLabel')) + link(aboutEntry) + link(e(12)) + link(e(18)) + '<a href="mailto:' + email + '">' + ui('contact') + ' · <bdi>' + email + '</bdi>' +
       '</a><a href="' + repository + '">' + ui('repository') + '</a>' + link(aboutEntry,t('privacy'),'#privacy') + '<a href="#top">' +

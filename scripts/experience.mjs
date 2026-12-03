@@ -36,7 +36,7 @@ function glyph(letter, hidden=''){
 }
 function glyphID(letter){ return 'C' + String(letters.indexOf(letter)+1).padStart(2,'0'); }
 
-export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLink,locale,table,photoCount,phaseCount,routeCount,editionCount }){
+export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes,strip,phaseLink,locale,table,photoCount,phaseCount,routeCount,editionCount }){
   const id = entry.id;
   const diagram = (system,label) => '<svg class="lab-diagram" viewBox="0 0 320 166" role="img" aria-label="' + esc(label) +
     '"><path class="diagram-grid" d="M20 42h280m-280 41h280m-280 41h280M80 20v126m80-126v126m80-126v126"/><g class="diagram-system">' +
@@ -51,12 +51,12 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLin
       ['statVisitors',Object.keys(profiles).length,'the-three-visitors'],
       ['statLanguage',editionCount,null]
     ];
-    return '<section class="mission-hero"><div class="mission-lede"><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
-      ui('title') + '</h1><p class="mission-tagline">' + ui('heroLine') + '</p></div>' + figure(1,true) +
-      '<div class="mission-detail"><p class="mission-summary">' + ui('homeStandfirst') +
-      '</p><p class="mission-date"><time datetime="2026-12-02">' + ui('date') + '</time><span>' + ui('place') + '</span></p><div class="mission-actions">' +
+    return '<section class="mission-hero"><div class="mission-lede"><p class="hero-edition">'+ui('ultimateEdition')+'</p><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
+      ui('title') + '</h1><p class="mission-tagline">' + ui('heroLine') + '</p><div class="mission-actions">' +
       '<a class="action primary" href="' + href('investigation-timeline') + '">' + ui('openChronology') + '</a><a class="action" href="' +
-      href('photographic-archive') + '">' + ui('openPhotos') + '</a></div></div></section><section class="register" aria-label="' +
+      href('photographic-archive') + '">' + ui('openPhotos') + '</a></div></div>' + figure(1,true,heroImageSizes) +
+      '<div class="mission-detail"><p class="mission-summary">' + ui('homeStandfirst') +
+      '</p><p class="mission-date"><time datetime="2026-12-02">' + ui('date') + '</time><span>' + ui('place') + '</span></p></div></section><section class="register" aria-label="' +
       ui('featuredLog') + '"><div class="register-stats">' + stats.map(([label,value,destination]) => {
         const text = '<strong>' + new Intl.NumberFormat(locale.lang).format(value) + '</strong><span>' + ui(label) + '</span>';
         return destination ? '<a href="' + href(destination) + '">' + text + '</a>' : '<span class="stat-value">' + text + '</span>';
@@ -132,7 +132,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLin
       '</p><div class="contact-actions"><a class="action primary" href="mailto:' + email + '">' + ui('contact') +
       '</a><button id="copy-creator-email" type="button" hidden>' + ui('copyEmail') + '</button><a class="action" href="' + repository + '">' +
       ui('repository') + '</a></div><p><bdi id="creator-email">' + email + '</bdi></p><p id="email-status" role="status"></p></div></div><div class="article-body">' +
-      '<h2>' + ui('creatorStory') + '</h2><p>' + ui('introCreator2') + '</p><p>' + ui('introCreator3') +
+      '<h2>' + ui('creatorStory') + '</h2><p>' + ui('introCreator2') + '</p><p>' + ui('introCreator3') + '</p><h2>' + ui('creatorHistory') + '</h2><p>' + ui('creatorHistoryText') +
       '</p><h2>' + ui('creatorPhilosophy') + '</h2><p>' + ui('introCreator4') + '</p><p>' + ui('introCreator5') + '</p><p>' + ui('v4Creator7') + '</p><p>' + ui('introCreator6') +
       '</p><h2>' + ui('credits') + '</h2><p>' + ui('creatorCredits') + '</p><p>' + link('behind-the-investigation') + '</p></div>';
   }

@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.C26_PLAYWRIGHT || 'playwright');
 const base = process.argv[2] || 'http://127.0.0.1:8126/coventry-alien/';
 const screenshotMode = process.argv[2] ? 'live' : 'local';
-const output = fileURLToPath(new URL('../qa-output/version-4-' + screenshotMode + '/',import.meta.url));
+const output = fileURLToPath(new URL('../qa-output/version-5-' + screenshotMode + '/',import.meta.url));
 await mkdir(output,{recursive:true});
 let server;
 let browser;
@@ -31,6 +31,8 @@ const metrics = [];
 const themes = ['extraterrestrial','dark','archive'];
 let navigations = 0;
 let themeChecks = 0;
+let breakpointChecks = 0;
+const breakpoints=[320,375,390,430,768,1024,1440,1920];
 
 function monitor(page){
   page.on('pageerror',error => fail.push(error.message + ' — ' + page.url()));
@@ -110,6 +112,16 @@ async function inspect(page,url,label){
     }
   }
   if(label!=='desktop') return;
+  if(process.env.C26_BREAKPOINT_MATRIX){
+    const original=page.viewportSize();
+    for(const width of breakpoints){
+      await page.setViewportSize({width,height:width<=430?844:1000});
+      const extent=await page.evaluate(()=>document.documentElement.scrollWidth);
+      assert.ok(extent<=width, 'Horizontal overflow at '+width+' ('+extent+') on '+url);
+      breakpointChecks++;
+    }
+    await page.setViewportSize(original);
+  }
   const data = await page.evaluate(() => {
     const ims = [...document.querySelectorAll('img')];
     return {
@@ -383,6 +395,9 @@ async function testOrbit(code){
   await visit('spacecraft');
   await page.locator('#ship-intensity').fill('100');
   await page.waitForFunction(()=>document.querySelector('#ship-canvas').dataset.opacity==='0.03');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await page.locator('#ship-intensity').inputValue(),'100',code);
+  assert.equal(await page.locator('#ship-canvas').getAttribute('data-opacity'),'0.03',code);
   await visit('the-signal');
   await page.locator('#signal-input').fill('abc');
   const encoded=await page.locator('#signal-ids').textContent();
@@ -414,12 +429,34 @@ async function testLandscape(){
   await page.close();
   return count;
 }
+async function testComparison(){
+  const archive=base+'pages/photographic-archive.html';
+  const page=await browser.newPage();
+  const fixture='<details id="comparison-fixture"><summary>Comparison test fixture</summary><div class="comparison"><p>Static fixture</p></div><div class="slider-compare" hidden><div class="slider-frames"></div><label>Comparison<input type="range" min="0" max="100" value="50"></label></div></details>';
+  await page.route(archive,async route=>{
+    const response=await route.fetch();
+    const html=await response.text();
+    await route.fulfill({response,body:html.replace('</article>',fixture+'</article>')});
+  });
+  await page.goto(archive);
+  const panel=page.locator('#comparison-fixture');
+  await panel.locator('summary').click();
+  assert.ok(await panel.locator('.comparison').isHidden());
+  assert.ok(await panel.locator('.slider-compare').isVisible());
+  await panel.locator('input').focus();
+  await page.keyboard.press('End');
+  assert.equal(await panel.locator('.slider-compare').evaluate(node=>node.style.getPropertyValue('--split')),'100%');
+  await page.keyboard.press('Home');
+  assert.equal(await panel.locator('.slider-compare').evaluate(node=>node.style.getPropertyValue('--split')),'0%');
+  await page.close();
+}
 async function testOfflineAndFallback(){
   const page=await browser.newPage();
   await page.goto(base+'index.html');
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.waitForFunction(()=>navigator.serviceWorker.controller);
   const record=base+'fa/pages/ilex.html';
+  assert.ok(await page.evaluate(async()=> (await caches.keys()).includes('c26-pages-5.0.0')));
   await page.goto(record);
   await page.waitForFunction(async url=>!!await caches.match(url),record);
   await page.context().setOffline(true);
@@ -477,6 +514,8 @@ try {
   for(const prefix of archiveSizes) for(const filename of fullPhotoFiles) files.add(base+'assets/images/'+prefix+filename);
   for(const code of Object.keys(editions)) files.add(code==='en' ? base+'assets/js/search-index.js' : base+code+'/search-index.js');
   files.add(base+'sw.js');
+  files.add(base+'assets/images/c26-arrival-900.webp');
+  files.add(base+'assets/images/c26-arrival-540.webp');
   files.add(base+'assets/icons/mobile-512.png');
   const fileList = [...files];
   for(let i=0;i<fileList.length;i+=8) await Promise.all(fileList.slice(i,i+8).map(async url => {
@@ -492,6 +531,7 @@ try {
     await testOrbit(code);
   }
   const landscapeChecks=await testLandscape();
+  await testComparison();
   await testOfflineAndFallback();
   assert.deepEqual(fail,[]);
   const page = await browser.newPage();
@@ -507,7 +547,7 @@ try {
     await page.locator('html[lang="'+edition.lang+'"]').waitFor();
     assert.equal(page.url(),missing);
   }
-  console.log(JSON.stringify({routes:routes.length,viewportChecks:navigations,themeChecks,landscapeChecks,internalResources:files.size,fragmentLinks:fragments.size,externalLinks:[...external],photos:fullPhotoFiles.length,metrics},null,2));
+  console.log(JSON.stringify({routes:routes.length,viewportChecks:navigations,themeChecks,breakpointChecks,landscapeChecks,internalResources:files.size,fragmentLinks:fragments.size,externalLinks:[...external],photos:fullPhotoFiles.length,metrics},null,2));
   console.log('Passed navigation, all themes, localized search and suggestions, locale persistence, timeline, gallery modes and zoom, model and cloak, decoder, lab, clipboard, opt-in audio, reduced motion, static fallbacks and offline content.');
   }
 } finally {

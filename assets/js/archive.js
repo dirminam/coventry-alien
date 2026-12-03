@@ -43,7 +43,7 @@ if(settings.page === 'home' && 'serviceWorker' in navigator){
 }
 
 const theme = get('theme-select');
-const themeColors = {archive:'#e9e6d9',dark:'#151c24',extraterrestrial:'#0a1421'};
+const themeColors = {archive:'#e9e5d9',dark:'#171f27',extraterrestrial:'#080e15'};
 function setTheme(value){
   doc.dataset.theme = value;
   get('theme-select').value = value;
@@ -71,22 +71,33 @@ volume.addEventListener('input',()=>{
   remember('c26-volume',volume.value);
   if(audioContext && master) master.gain.setTargetAtTime(amplitude(),audioContext.currentTime,.12);
 });
+function syncVisibility(){
+  doc.classList.toggle('page-inactive',document.hidden);
+  if(audioContext && master) master.gain.setTargetAtTime(document.hidden ? 0 : amplitude(),audioContext.currentTime,.18);
+}
+document.addEventListener('visibilitychange',syncVisibility);
 const intro = get('archive-intro');
 if(intro){
   let timer;
   const skip=get('intro-skip');
   const dismiss=()=>{
     clearTimeout(timer);
-    if(document.activeElement===skip) get('intro-replay').focus();
+    const restore = intro.contains(document.activeElement);
     intro.hidden=true;
+    if(restore) (get('intro-replay').getClientRects().length ? get('intro-replay') : get('search-open')).focus();
   };
-  function play(){
-    if(reducedMotion.matches)return;
-    intro.hidden=false;
+  function scheduleDismiss(){
     clearTimeout(timer);
     timer=setTimeout(dismiss,2100);
   }
+  function play(){
+    if(reducedMotion.matches)return;
+    intro.hidden=false;
+    scheduleDismiss();
+  }
   skip.addEventListener('click',dismiss);
+  intro.addEventListener('focusin',()=>clearTimeout(timer));
+  intro.addEventListener('focusout',event=>{if(!intro.hidden&&!intro.contains(event.relatedTarget))scheduleDismiss();});
   intro.addEventListener('keydown',event=>{if(event.key==='Escape')dismiss();});
   get('intro-replay').addEventListener('click',play);
   let seen=true;
@@ -108,11 +119,11 @@ audioToggle.addEventListener('click',async () => {
       master.gain.setValueAtTime(0,audioContext.currentTime);
       master.gain.setTargetAtTime(amplitude(),audioContext.currentTime,.23);
       master.connect(audioContext.destination);
-      for(const frequency of [48,72,109]){
+      for(const frequency of [48,72,108]){
         const oscillator = audioContext.createOscillator();
         const level = audioContext.createGain();
         oscillator.frequency.value = frequency;
-        level.gain.value = frequency === 109 ? .16 : .28;
+        level.gain.value = frequency === 108 ? .10 : .22;
         oscillator.connect(level).connect(master);
         oscillator.start();
       }
@@ -417,6 +428,12 @@ if(grid){
   let startTouch;
   let swipe;
   let previousOrder;
+  let preview;
+  image.addEventListener('load',()=>stage.removeAttribute('aria-busy'));
+  image.addEventListener('error',()=>{
+    stage.removeAttribute('aria-busy');
+    if(preview && image.src!==preview) image.src=preview;
+  });
 
   function filter(){
     const terms = queryTerms(query.value);
@@ -453,9 +470,13 @@ if(grid){
     archiveId.dir = 'ltr';
     archiveId.textContent = record.id;
     get('lightbox-title').replaceChildren(archiveId,' · '+record.querySelector('h2').textContent);
-    image.alt = record.querySelector('img').alt;
+    const cardImage = record.querySelector('img');
+    preview = cardImage.currentSrc || cardImage.src;
+    image.alt = cardImage.alt;
+    stage.setAttribute('aria-busy','true');
     if(!image.isConnected) stage.append(image);
-    image.src = full;
+    if(image.src===full && image.complete && image.naturalWidth)stage.removeAttribute('aria-busy');
+    else image.src = full;
     get('full-link').href = full;
     get('download-photo').href = full;
     get('photo-position').textContent = number.format(active+1)+' '+ui.of+' '+number.format(shortlist.length);
