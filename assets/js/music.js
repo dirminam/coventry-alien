@@ -18,6 +18,9 @@
   const prefKey = 'c26-music-preferences';
   const prefixes = ['beyond-the-signal','unknown-frequency','return-to-the-stars'];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const agent=navigator.userAgent;
+  const touchWebKit=/iPhone|iPad|iPod/.test(agent) ||
+    (navigator.maxTouchPoints>0 && /AppleWebKit/.test(agent) && !/Chrome|Chromium|Edg|OPR/.test(agent));
   const format = new Intl.NumberFormat(document.documentElement.lang, {minimumIntegerDigits:2});
   function read(storage, key) {
     try { return JSON.parse(window[storage].getItem(key)) || {}; } catch { return {}; }
@@ -106,15 +109,16 @@
     sync();
   }
   channel?.addEventListener('message',()=>{if(intended||!media.paused)pause(true);});
-  async function play(gesture=false) {
+  async function play(gesture=false,handoff=false) {
     const stamp=++token;
-    if(!nativeVolume&&!context && !gesture){
+    if(!gesture && ((handoff&&touchWebKit)||(!nativeVolume&&!context))){
       intended=false;remember(false);status.textContent=ui.musicResume;sync();return;
     }
     cancelAnimationFrame(fade);
     intended=true;
     pending=true;
     status.textContent=ui.musicLoading;
+    let deadline;
     try {
       if(!nativeVolume&&!context){
         const Context=window.AudioContext||window.webkitAudioContext;
@@ -130,7 +134,9 @@
       media.muted=muted||Number(volume.value)===0;
       if(media.paused) level(0);
       const resume=context&&context.state!=='running'?context.resume():undefined;
-      await Promise.all([media.play(),resume]);
+      await Promise.race([Promise.all([media.play(),resume]),new Promise((_,reject)=>{
+        deadline=setTimeout(()=>reject(new Error('Playback did not start')),gesture?16000:8000);
+      })]);
       if(stamp!==token)return;
       pending=false;
       ready=!media.paused&&media.readyState>=2;
@@ -143,9 +149,9 @@
       media.pause();
       remember(false);
       status.textContent=error.name==='NotAllowedError'?ui.musicResume:ui.soundUnavailable;
-      if(media.error){media.removeAttribute('src');media.load();}
+      if(media.error||media.readyState<2){media.removeAttribute('src');media.load();}
       sync();
-    }
+    } finally {clearTimeout(deadline);}
   }
   media.addEventListener('loadedmetadata',()=>{
     if(position>0&&position<media.duration)media.currentTime=position;
@@ -219,10 +225,10 @@
     position=Number.isFinite(session.position)?session.position:0;
     if(position<media.duration && Number.isFinite(media.duration)){media.currentTime=position;position=0;}
     intended=session.play===true;
-    if(intended)void play();
+    if(intended)void play(false,true);
     else sync();
   });
   player.hidden=false;
   sync();
-  if(intended)void play();
+  if(intended)void play(false,true);
 })();

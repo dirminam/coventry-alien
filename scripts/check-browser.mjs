@@ -553,7 +553,7 @@ async function testOfflineAndFallback(){
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.waitForFunction(()=>navigator.serviceWorker.controller);
   const record=base+'fa/pages/ilex.html';
-  assert.ok(await page.evaluate(async()=> (await caches.keys()).includes('c26-pages-6.0.0')));
+  assert.ok(await page.evaluate(async()=> (await caches.keys()).includes('c26-pages-6.0.1')));
   await page.goto(record);
   await page.waitForFunction(async url=>!!await caches.match(url),record);
   await page.context().setOffline(true);
