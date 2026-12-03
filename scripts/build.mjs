@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { email, extension, profiles, repository, systems } from './experience.mjs';
+import { glyphIcon, orbitKeywords, orbitPage, orbitRoutes } from './orbit.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const publicBase = 'https://dirminam.github.io/coventry-alien/';
@@ -31,20 +32,22 @@ const definitions = [
   ['Theories and Unanswered Questions',[16,17]], ['Frequently Asked Questions',[]], ['Research Notes',[3,8,13]],
   ['About Project C-26',[1]], ['Behind the Investigation',[13,2,3]],
   ['Ilex',[]], ['Venn',[]], ['Sorel',[]], ['Spacecraft',[]],
-  ['The Signal',[]], ['Technology Lab',[]], ['About the Creator',[]]
+  ['The Signal',[]], ['Technology Lab',[]], ['About the Creator',[]],
+  ['Mission Control',[]], ['C-26 Intelligence',[]], ['Evidence Scanner',[]], ['Secret Files',[]], ['Mission Map',[]]
 ].map(([legacy,photos], index) => ({legacy, photos, id:slug(legacy), file:index ? 'pages/' + slug(legacy) + '.html' : 'index.html'}));
 const byId = Object.fromEntries(definitions.map(entry => [entry.id,entry]));
 const groups = [
-  ['navOverview',[0,1]], ['navInvestigation',[7,2,8,9,10,11,13,14]], ['navVisitors',[3,19,20,21,4]],
-  ['navTechnology',[22,24,5,6]], ['navPhotography',[12]], ['navResearch',[23,16,18,15]], ['navAbout',[17,25]]
+  ['navOverview',[0,26,1]], ['navInvestigation',[7,30,2,8,9,10,11,13,14]], ['navVisitors',[3,19,20,21,4]],
+  ['navTechnology',[22,24,5,6]], ['navPhotography',[12,28]], ['navResearch',[23,27,29,16,18,15]], ['navAbout',[17,25]]
 ];
 const related = [[7,12,18],[2,16,12],[3,6,13],[4,8,11],[3,9,16],[6,10,11],[2,10,13],[2,12,13],
   [3,9,5],[8,11,14],[22,6,13],[23,3,14],[7,16,18],[2,22,14],[10,11,16],[17,12,18],[1,12,18],[25,18,15],[16,12,25],
-  [3,4,20],[3,23,21],[3,22,19],[24,10,6],[11,20,18],[22,5,6],[17,18,16]];
+  [3,4,20],[3,23,21],[3,22,19],[24,10,6],[11,20,18],[22,5,6],[17,18,16],
+  [7,30,27],[26,23,29],[12,18,7],[10,11,27],[7,26,12]];
 const sourcePhases = rows('phases.tsv');
 const sourcePhotos = rows('photos.tsv');
-const labels = ['interface.psv','experience.psv','dossiers.psv','technology.psv'].flatMap(rows);
-const pageSummaries = rows('page-text.psv');
+const labels = ['interface.psv','experience.psv','dossiers.psv','technology.psv','orbit.psv'].flatMap(rows);
+const pageSummaries = ['page-text.psv','orbit-pages.psv'].flatMap(rows);
 const faqTexts = rows('faq.psv');
 const fieldNotes = rows('field-notes.psv');
 const assets = 'assets/';
@@ -53,7 +56,8 @@ const canonical = (locale,entry) => publicBase + localPath(locale,entry.id === '
 const phaseAnchor = phase => '#phase-' + pad(phase.id);
 const bdi = value => '<bdi dir="ltr">' + esc(value) + '</bdi>';
 const runtimeKeys = ['results','noResultsV3','enterSearch','searchUnavailable','photosShown','zoomIn','zoomOut','phasesShown','expandPhases','collapsePhases','of',
-  'resultAll','soundLabel','soundOff','soundOn','soundUnavailable','emailCopied','emailCopyFailed','cloakClear','cloakPartial','cargoShown','cargoClosed','signalCorrect','signalTry'];
+  'resultAll','soundLabel','soundOff','soundOn','soundUnavailable','emailCopied','emailCopyFailed','cloakClear','cloakPartial','cargoShown','cargoClosed','signalCorrect','signalTry',
+  'unknownAnswer','symbolsCopied','symbolsCopyFailed'];
 function matrix(rows, width, name){
   for(const [index,row] of rows.entries()) if(row.length !== width || row.some(cell => !cell.trim())) throw Error(name + ' row ' + (index + 1) + ' is incomplete');
 }
@@ -192,12 +196,12 @@ function build(locale, column){
       ui('previousPhoto') + '</button><button type="button" id="next-photo">' + ui('nextPhoto') + '</button><button type="button" id="zoom" aria-pressed="false">' + ui('zoomIn') +
       '</button><a id="full-link" target="_blank" rel="noopener">' + ui('fullFile') + '</a><a id="download-photo" download>' + ui('downloadPhoto') +
       '</a><span id="photo-position" role="status"></span></div></dialog>';
-    const timeline = () => '<p>' + ui('sequenceIntro') + '</p><div class="tools" id="timeline-controls" hidden><label>' + ui('period') + controls('period',[
+    const timeline = () => '<p>' + ui('sequenceIntro') + '</p><p>' + link(e(26)) + ' · ' + link(e(30)) + '</p><div class="tools" id="timeline-controls" hidden><label>' + ui('period') + controls('period',[
       ['',t('wholeDay')],...['Morning','Midday','Afternoon'].map(period => [period,label('period',period)])]) + '</label><button type="button" id="expand-phases">' +
       ui('expandPhases') + '</button><span id="phase-count" role="status"></span></div><ol class="phase-list" id="phase-list">' + phases.map(phase =>
       '<li data-period="' + phase.period + '" id="' + phaseAnchor(phase).slice(1) + '"><details><summary><span class="phase-time">' +
       esc(label('period',phase.period)) + '</span> <span class="phase-heading">' + num.format(phase.id) + ' · ' + esc(phase.name) + '</span></summary><p>' + esc(phase.report) + '</p><p>' +
-      link(entries[indexFor[phase.related]]) + '</p><ul class="phase-photos">' + photos.filter(photo => photo.phase === phase.id).map(photo => '<li><a href="' + route(archiveEntry) + '#' +
+      link(entries[indexFor[phase.related]]) + ' · ' + link(e([19,20,21].find(i=>profiles[e(i).id].phases.includes(phase.id)) ?? 3)) + '</p><ul class="phase-photos">' + photos.filter(photo => photo.phase === phase.id).map(photo => '<li><a href="' + route(archiveEntry) + '#' +
       photo.id + '">' + image(photo) + '<span>' + bdi(photo.id) + ' · ' + esc(photo.name) + '</span></a></li>').join('') + '</ul><nav class="phase-adjacent" aria-label="' +
       ui('adjacent') + '">' + [phases[phase.id-2],phases[phase.id]].map((other,i) => other ?
         '<a href="' + phaseAnchor(other) + '">' + ui(i ? 'nextPhase' : 'previousPhase') + ' · ' + esc(other.name) + '</a>' : '').join('') +
@@ -209,11 +213,14 @@ function build(locale, column){
       '</tbody></table>';
     const entryById = id => entries[indexFor[id]];
     const phaseLink = id => link(timelineEntry, phases[id-1].name, phaseAnchor(phases[id-1]));
-    const extended = missing ? '' : extension({
+    const extended = missing ? '' : (orbitRoutes.includes(entry.id) ? orbitPage({
+      entry,t,ui,esc,href:id => route(entryById(id)),link:id => link(entryById(id)),
+      image,photos,phases,phaseLink,num,archivePath:route(archiveEntry),editionCount:locales.length,visitorCount:Object.keys(profiles).length
+    }) : extension({
       entry,t,ui,esc,asset,href:id => route(entryById(id)),link:id => link(entryById(id)),
       figure,strip:photoStrip,phaseLink,locale,table,photoCount:photos.length,phaseCount:phases.length,
       routeCount:entries.length,editionCount:locales.length
-    });
+    }));
     let main;
     if(missing) main = '<p>' + ui('missingText') + ' ' + link(homeEntry) + '.</p>';
     else if(isHome || index >= 19) main = extended;
@@ -275,7 +282,12 @@ function build(locale, column){
       controls('theme-select',[['extraterrestrial',t('themeExtraterrestrial')],['dark',t('themeDark')],['archive',t('themeArchive')]]) +
       '<button type="button" id="audio-toggle" aria-pressed="false" aria-label="' + ui('soundLabel') + ' · ' + ui('soundOff') + '">' + ui('soundOff') +
       '</button><span class="sr-only" role="status" id="audio-status"></span></div>';
-    const featureScript = entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : '';
+    const featureScript = entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : orbitRoutes.includes(entry.id) ? 'orbit-tools.js' : '';
+    const searchOverlay = '<dialog id="search-overlay" aria-labelledby="search-heading"><div class="search-head"><h2 id="search-heading" tabindex="-1">'+ui('searchResults')+
+      '</h2><button type="button" id="close-search">'+ui('closeSearch')+'</button></div><form id="site-search" role="search"><label class="sr-only" for="site-query">'+
+      ui('searchLabel')+'</label><input type="search" id="site-query" list="search-suggestions" autocomplete="off" required placeholder="'+ui('searchPlaceholder')+
+      '"><button type="submit">'+ui('search')+'</button></form><section id="search-panel" hidden><label class="search-filter">'+ui('searchCategory')+
+      controls('search-category',[['',t('resultAll')]])+'</label><p id="search-count" role="status"></p><ul id="search-results"></ul></section><datalist id="search-suggestions"></datalist></dialog>';
     const fictionNotice = '<p class="disclosure"><strong>' + ui('fiction') + '</strong> ' + ui('disclosure') +
       (isAbout ? '' : ' ' + link(aboutEntry,t('aboutLink')) + '.') + '</p>';
     return '<!doctype html>\n<html lang="' + locale.lang + '" dir="' + locale.dir + '" data-theme="extraterrestrial"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>' +
@@ -285,25 +297,27 @@ function build(locale, column){
       (isHome ? '<link rel="preload" as="image" href="' + imagePath(photos[0]) + '" imagesrcset="' +
         asset('images/thumbs/'+photos[0].file+'.webp') + ' 360w, ' + imagePath(photos[0]) + ' ' + photos[0].dimensions[0] +
         'w" imagesizes="' + mainImageSizes + '">' : '') +
-      '<link rel="stylesheet" href="' + asset('css/archive.css') + '"><link rel="stylesheet" href="' + asset('css/experience.css') + '"><script defer src="' +
+      '<link rel="stylesheet" href="' + asset('fonts/fonts.css') + '"><link rel="stylesheet" href="' + asset('css/archive.css') + '"><link rel="stylesheet" href="' + asset('css/experience.css') +
+      '"><link rel="stylesheet" href="' + asset('css/orbit.css') + '"><script defer src="' +
       asset(missing && locale.code === 'en' ? 'js/error-page.js' : 'js/archive.js') + '"></script>' +
       (featureScript ? '<script defer src="' + asset('js/'+featureScript) + '"></script>' : '') + '</head><body id="top" data-base="' + languagePath + '" data-language="' + locale.code + '" data-page="' + entry.id + '" data-search-index="' + searchIndex + '" data-worker="' + rootPath + 'sw.js" data-ui="' + runtime +
       '"><a class="skip" href="#main">' + ui('skip') + '</a><div class="site"><header class="masthead"><div class="mast-line"><a class="identity" href="' + route(homeEntry) + '"><img src="' +
-      asset('icons/c26.svg') + '" width="60" height="60" alt=""><span><strong>' + ui('identity') + ' ' + bdi('C-26') + '</strong><small>' + ui('subtitle') +
-      '</small></span></a>' + preferences + '</div><div class="language-strip">' + selector + '<p class="mast-date">' + ui('place') +
-      ' <span aria-hidden="true">·</span> <time datetime="' + isoDate + '">' + ui('date') + '</time></p></div></header><div class="navigation-bar">' + navigation +
-      '<div class="toolbar"><button type="button" id="nav-toggle" aria-expanded="false" aria-controls="section-nav">' + ui('sections') + '</button><nav aria-label="' + ui('quick') + '">' +
-      [[0,'shortHome'],[7,'shortTimeline'],[12,'shortArchive'],[17,'shortAbout']].map(([i,key]) => link(e(i),t(key))).join('') +
-      '</nav><form id="site-search" role="search"><label class="sr-only" for="site-query">' + ui('searchLabel') + '</label><input type="search" id="site-query" list="search-suggestions" required placeholder="' +
-      ui('searchPlaceholder') + '"><button type="submit">' + ui('search') + '</button></form></div></div><section id="search-panel" aria-labelledby="search-heading" hidden><div class="search-head"><h2 id="search-heading" tabindex="-1">' +
-      ui('searchResults') + '</h2><button type="button" id="close-search">' + ui('closeSearch') + '</button></div><label class="search-filter">' + ui('searchCategory') +
-      controls('search-category',[['',t('resultAll')]]) + '</label><p id="search-count" role="status"></p><ul id="search-results"></ul></section><datalist id="search-suggestions"></datalist>' +
+      asset('icons/c26.svg') + '" width="60" height="60" alt=""><span><strong>' + ui('identity') + ' ' + bdi('C-26') +
+      '</strong></span></a><div class="header-tools"><button type="button" class="icon-button" id="search-open" aria-label="'+ui('searchLabel')+'" aria-haspopup="dialog">'+glyphIcon('search')+
+      '</button><details class="header-pop"><summary class="icon-button" aria-label="'+ui('languages')+'">'+glyphIcon('language')+'<bdi>'+locale.code.toUpperCase()+'</bdi></summary>'+selector+
+      '</details><details class="header-pop settings-pop"><summary class="icon-button" aria-label="'+ui('settings')+'">'+glyphIcon('settings')+'</summary><div class="settings-inner">'+preferences+
+      '<div class="extra-settings"><label>'+ui('volume')+'<input type="range" min="0" max="100" value="35" id="audio-volume"></label><label><input type="checkbox" checked id="intro-setting"> '+ui('introSetting')+
+      '</label>'+(isHome?'<button id="intro-replay" type="button">'+ui('replayIntro')+'</button>':'')+'</div></div></details>'+
+      '<button type="button" class="icon-button" id="nav-toggle" aria-label="'+ui('sections')+'" aria-expanded="false" aria-controls="section-nav">'+glyphIcon('menu')+
+      '</button></div></div>'+navigation+'</header>'+searchOverlay+
+      (isHome?'<aside id="archive-intro" hidden><img width="84" height="84" src="'+asset('icons/c26.svg')+'" alt=""><strong><bdi>C-26</bdi> · '+ui('introAccess')+
+        '</strong><button type="button" id="intro-skip">'+ui('skipIntro')+'</button></aside>':'')+
       '<div class="layout"><nav id="section-nav" class="sidebar" aria-label="' + ui('investigationSections') + '">' + sidebar + '</nav><main id="main" tabindex="-1">' + crumb +
       fictionNotice + (isHome ? '' : '<h1>' + esc(heading) + '</h1>') + (!isHome && !missing ? '<p class="deck">' + esc(entry.description) + '</p>' : '') +
       main + crosslinks + steps + '</main></div><footer><div class="footer-main"><img src="' + asset('icons/c26.svg') +
-      '" width="52" height="52" alt=""><div><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
+      '" width="52" height="52" alt=""><div><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p>'+ui('creatorRole')+'</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
       ui('identity') + ' C-26</bdi></p></div></div><p>' + ui('footer') + ' ' + ui('disclosure') + '</p><nav aria-label="' +
-      ui('quick') + '">' + link(creatorEntry,t('creatorLabel')) + link(aboutEntry) + '<a href="mailto:' + email + '">' + ui('contact') +
+      ui('quick') + '">' + link(creatorEntry,t('creatorLabel')) + link(aboutEntry) + link(e(12)) + link(e(18)) + '<a href="mailto:' + email + '">' + ui('contact') + ' · <bdi>' + email + '</bdi>' +
       '</a><a href="' + repository + '">' + ui('repository') + '</a>' + link(aboutEntry,t('privacy'),'#privacy') + '<a href="#top">' +
       ui('backTop') + '</a></nav></footer></div></body></html>';
   };
@@ -311,6 +325,7 @@ function build(locale, column){
   write(localPath(locale,'404.html'),renderer({id:'missing',file:'404.html',name:t('missingTitle'),description:t('missingText')},true));
   const removeMarkup = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   const keywords = id => {
+    if(orbitRoutes.includes(id)) return orbitKeywords(id,t);
     if(profiles[id]) return ['assignment','behaviour','communications','equipment','observation','relationships'].map(field => t(id+'.'+field)).join(' ');
     if(id === 'technology-lab' || id === 'spacecraft') return systems.flatMap(system => ['title','fiction','science'].map(field => t(system+'.'+field))).join(' ');
     if(id === 'the-signal') return [t('signalFiction'), t('signalInstruction'), t('signalText')].join(' ');
@@ -319,7 +334,7 @@ function build(locale, column){
     return article[id] || '';
   };
   const headings = entries.map(entry => ({title:entry.id === 'home' ? title : entry.name,text:entry.description,
-    kind:t(profiles[entry.id] ? 'resultProfile' : ['spacecraft','the-signal','technology-lab'].includes(entry.id) ? 'resultExperience' : 'resultArticle'),
+    kind:t(profiles[entry.id] ? 'resultProfile' : ['spacecraft','the-signal','technology-lab',...orbitRoutes].includes(entry.id) ? 'resultExperience' : 'resultArticle'),
     href:entry.file, keywords:removeMarkup(keywords(entry.id) + ' ' + (notes[entry.id] || ''))}));
   const searchEntries = [
     ...headings,

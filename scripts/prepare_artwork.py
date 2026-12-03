@@ -21,7 +21,7 @@ def thumbnails():
 
 
 def social_card(fonts):
-    card = Image.new("RGB", (1200, 630), "#0d1826")
+    card = Image.new("RGB", (1200, 630), "#081520")
     with Image.open(IMAGES / "full" / "ship-above-college-entrance.webp") as reviewed:
         photo = ImageOps.fit(reviewed.convert("RGB"), (527, 568), centering=(0.52, 0.42))
     card.paste(photo, (642, 31))
@@ -35,9 +35,10 @@ def social_card(fonts):
     draw.line((62, 508, 587, 508), fill="#77a8af", width=2)
     serif = ImageFont.truetype(str(fonts / "georgiab.ttf"), 118)
     small = ImageFont.truetype(str(fonts / "arialbd.ttf"), 30)
-    draw.ellipse((64, 64, 130, 130), outline="#9ae5e7", width=3)
-    draw.ellipse((82, 69, 112, 126), outline="#dbeff0", width=2)
-    draw.line((64, 97, 130, 97), fill="#86c5ca", width=2)
+    draw.polygon(((97, 60), (129, 79), (129, 114), (97, 134), (65, 114), (65, 79)), outline="#63dedb", width=2)
+    draw.polygon(((97, 72), (80, 84), (81, 102), (97, 119), (113, 102), (114, 84)), fill="#cce9f5")
+    draw.polygon(((84, 89), (95, 93), (94, 100)), fill="#081520")
+    draw.polygon(((110, 89), (99, 93), (100, 100)), fill="#081520")
     orbit = [(55, 114), (73, 103), (98, 95), (122, 87), (139, 81)]
     draw.line(orbit, fill="#a3e4e2", width=3)
     for x, y in (orbit[0], orbit[2], orbit[-1]):
@@ -50,9 +51,9 @@ def social_card(fonts):
 
 
 def mobile_icons():
-    art = Image.new("RGB", (512, 512), "#132637")
+    art = Image.new("RGB", (512, 512), "#081520")
     draw = ImageDraw.Draw(art)
-    draw.ellipse((117, 117, 395, 395), outline="#86bfc6", width=9)
+    draw.polygon(((256, 91), (396, 170), (396, 335), (256, 416), (116, 335), (116, 170)), outline="#63dedb", width=9)
     draw.ellipse((190, 152, 322, 333), fill="#b6eceb")
     draw.polygon(((198, 255), (314, 255), (256, 355)), fill="#b6eceb")
     for triangle in (((207, 220),(246, 243),(213, 254)), ((305, 220),(266, 243),(299, 254))):

@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.C26_PLAYWRIGHT || 'playwright');
 const base = process.argv[2] || 'http://127.0.0.1:8126/coventry-alien/';
 const screenshotMode = process.argv[2] ? 'live' : 'local';
-const output = fileURLToPath(new URL('../qa-output/version-3-' + screenshotMode + '/',import.meta.url));
+const output = fileURLToPath(new URL('../qa-output/version-4-' + screenshotMode + '/',import.meta.url));
 await mkdir(output,{recursive:true});
 let server;
 let browser;
@@ -21,7 +21,7 @@ const editions = {
 const localeOf = relative => Object.keys(editions).find(code => code !== 'en' && relative.startsWith(code + '/')) || 'en';
 const deployBase = 'https://dirminam.github.io/coventry-alien/';
 const asLocal = url => base + url.slice(deployBase.length);
-const widths = [[1440,1000,'desktop'],[820,1180,'tablet'],[390,844,'mobile']];
+const widths = [[1440,1000,'desktop'],[768,1024,'tablet'],[390,844,'mobile']];
 const fail = [];
 const files = new Set(['sitemap.xml','robots.txt','assets/images/c26-social.png'].map(file => base + file));
 const fragments = new Set();
@@ -51,7 +51,7 @@ async function inspect(page,url,label){
   const edition = editions[code];
   const response = await page.goto(url,{waitUntil:'domcontentloaded'});
   assert.equal(response.status(),200,url);
-  await page.locator('#site-search').waitFor({state:'visible'});
+  await page.locator('#search-open').waitFor({state:'visible'});
   navigations++;
   const relative = url.slice(base.length);
   const home = relative === '' || relative === code + '/';
@@ -119,7 +119,7 @@ async function inspect(page,url,label){
       ids:[...document.querySelectorAll('[id]')].map(item => item.id),
       switches:[...document.querySelectorAll('.languages a')].map(item => [item.dataset.language,item.href,item.getAttribute('aria-current')]),
       meta:document.querySelector('meta[name=description]')?.content || '',
-      emptyAlts:ims.filter(item => !item.hasAttribute('alt') || (!item.closest('.identity,footer,.monogram') && !item.alt.trim())).length,
+      emptyAlts:ims.filter(item => !item.hasAttribute('alt') || (!item.closest('.identity,.header-brand,footer,.monogram') && !item.alt.trim() && !item.classList.contains('brand-emblem') && !item.src.endsWith('/c26.svg'))).length,
       social:document.querySelector('meta[property="og:image"]')?.content,
       structured:JSON.parse(document.querySelector('[type="application/ld+json"]').textContent),
       shipEngine:!!document.querySelector('script[src$="spacecraft.js"]'),
@@ -159,6 +159,7 @@ async function inspect(page,url,label){
   }
 }
 async function search(page,query){
+  if(!(await page.locator('#search-overlay').isVisible())) await page.locator('#search-open').click();
   const input = page.locator('#site-query');
   await input.fill(query);
   await input.press('Enter');
@@ -206,7 +207,7 @@ async function testFeatures(code,edition){
   assert.equal(await page.locator('.archive-item:visible').first().getAttribute('id'),'C26-21');
   await imageLink.focus();
   await page.keyboard.press('Enter');
-  assert.ok(await page.locator('dialog').isVisible(),code);
+  assert.ok(await page.locator('#lightbox').isVisible(),code);
   await page.keyboard.press(edition.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
   assert.deepEqual(numbers(await page.locator('#photo-position').textContent()),[2,5],code);
   await page.locator('#previous-photo').click();
@@ -247,6 +248,7 @@ async function testFeatures(code,edition){
   await page.locator('footer a[href$="about-the-creator.html"]').first().click();
   assert.ok(await page.locator('#creator-email').isVisible(),code);
   const next = Object.keys(editions)[(Object.keys(editions).indexOf(code)+1)%5];
+  await page.locator('.header-pop:not(.settings-pop) summary').click();
   await page.locator('.languages [data-language='+next+']').click();
   assert.ok(page.url().endsWith('about-the-creator.html'),code);
   assert.equal(await page.locator('html').getAttribute('lang'),editions[next].lang,code);
@@ -264,6 +266,7 @@ async function testExperience(code,edition){
   const context = page.context();
   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(base).origin});
   await page.goto(locale+'index.html');
+  await page.locator('.settings-pop summary').click();
   await page.locator('#theme-select').selectOption('archive');
   assert.equal(await page.locator('html').getAttribute('data-theme'),'archive',code);
   await page.reload();
@@ -275,6 +278,7 @@ async function testExperience(code,edition){
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('.mission-nav details').first().evaluate(item=>!item.open),code);
   if(code==='en') await page.screenshot({path:output+'en-desktop-archive-theme.png'});
+  await page.locator('.settings-pop summary').click();
   await page.locator('#theme-select').selectOption('dark');
   if(code==='en') await page.screenshot({path:output+'en-desktop-dark-theme.png'});
   await page.locator('#theme-select').selectOption('extraterrestrial');
@@ -284,6 +288,7 @@ async function testExperience(code,edition){
   await page.locator('#audio-toggle[aria-pressed="true"]').waitFor();
   await audio.click();
   await page.locator('#audio-toggle[aria-pressed="false"]').waitFor();
+  await page.locator('.settings-pop summary').click();
   await page.goto(locale+'pages/spacecraft.html');
   const ship=page.locator('#ship-canvas');
   await ship.waitFor();
@@ -348,6 +353,50 @@ async function testExperience(code,edition){
   assert.equal(await page.locator('html').getAttribute('dir'),edition.dir,code);
   await page.close();
 }
+async function testOrbit(code){
+  const locale=base+(code==='en'?'':code+'/');
+  const page=await browser.newPage({viewport:{width:320,height:720},isMobile:true,hasTouch:true});
+  monitor(page);
+  const visit=slug=>page.goto(locale+'pages/'+slug+'.html');
+  await visit('mission-control');
+  await page.locator('#stage-position').fill('20');
+  assert.equal(await page.locator('[data-stage]:visible').getAttribute('data-stage'),'20',code);
+  await visit('c-26-intelligence');
+  await page.locator('#assistant-query').fill(await page.locator('[data-topic] summary').first().textContent());
+  await page.locator('#assistant-query').press('Enter');
+  assert.equal(await page.locator('#assistant-status a').count(),1,code);
+  await page.locator('#assistant-query').fill('xyzzy999');
+  await page.locator('#assistant-query').press('Enter');
+  assert.equal(await page.locator('#assistant-status a').count(),0,code);
+  await visit('evidence-scanner');
+  await page.locator('#scan-brightness').fill('125');
+  assert.match(await page.locator('[data-scan]:visible img').getAttribute('style'),/1.25/);
+  await page.locator('#scan-reset').click();
+  assert.equal(await page.locator('#scan-brightness').inputValue(),'100');
+  await visit('secret-files');
+  await page.locator('#file-answer').fill('C26-13');
+  await page.locator('#file-answer').press('Enter');
+  assert.ok(await page.locator('#file-solution').evaluate(node=>node.open),code);
+  await visit('mission-map');
+  await page.locator('[data-point]').last().click();
+  assert.equal(await page.locator('[data-point]').last().getAttribute('aria-current'),'location');
+  await visit('spacecraft');
+  await page.locator('#ship-intensity').fill('100');
+  await page.waitForFunction(()=>document.querySelector('#ship-canvas').dataset.opacity==='0.03');
+  await visit('the-signal');
+  await page.locator('#signal-input').fill('abc');
+  const encoded=await page.locator('#signal-ids').textContent();
+  await page.locator('#signal-codes').fill(encoded);
+  assert.equal((await page.locator('#signal-decoded').textContent()).toLowerCase(),'abc',code);
+  for(const width of [320,375,390,430,768,1024,1440]){
+    await page.setViewportSize({width,height:800});
+    for(const slug of ['mission-control','evidence-scanner','mission-map','about-the-creator']){
+      await visit(slug);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),code+' '+width+' '+slug);
+    }
+  }
+  await page.close();
+}
 async function testLandscape(){
   const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
   monitor(page);
@@ -395,10 +444,20 @@ try {
   }
   const sitemap = await (await fetch(base+'sitemap.xml')).text();
   const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>asLocal(match[1]));
-  assert.equal(routes.length,130);
+  assert.equal(routes.length,155);
   assert.equal(routes.length,new Set(routes).size);
-  assert.equal((sitemap.match(/<xhtml:link /g)||[]).length,130*6);
+  assert.equal((sitemap.match(/<xhtml:link /g)||[]).length,155*6);
   browser = await chromium.launch({executablePath:process.env.C26_BROWSER || undefined});
+  if(process.env.C26_QUICK_QA){
+    for(const [code,edition] of Object.entries(editions)){
+      if(process.env.C26_QUICK_QA !== 'all' && code !== process.env.C26_QUICK_QA) continue;
+      await testFeatures(code,edition);
+      await testExperience(code,edition);
+      await testOrbit(code);
+      console.log('Feature checks passed: '+code);
+    }
+    assert.deepEqual(fail,[]);
+  } else {
   for(const [width,height,label] of widths){
     const page = await browser.newPage({viewport:{width,height},hasTouch:label==='mobile',isMobile:label==='mobile'});
     monitor(page);
@@ -430,6 +489,7 @@ try {
   for(const [code,edition] of Object.entries(editions)) {
     await testFeatures(code,edition);
     await testExperience(code,edition);
+    await testOrbit(code);
   }
   const landscapeChecks=await testLandscape();
   await testOfflineAndFallback();
@@ -449,6 +509,7 @@ try {
   }
   console.log(JSON.stringify({routes:routes.length,viewportChecks:navigations,themeChecks,landscapeChecks,internalResources:files.size,fragmentLinks:fragments.size,externalLinks:[...external],photos:fullPhotoFiles.length,metrics},null,2));
   console.log('Passed navigation, all themes, localized search and suggestions, locale persistence, timeline, gallery modes and zoom, model and cloak, decoder, lab, clipboard, opt-in audio, reduced motion, static fallbacks and offline content.');
+  }
 } finally {
   await browser?.close();
   server?.close();

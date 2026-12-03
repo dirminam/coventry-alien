@@ -1,0 +1,62 @@
+export const orbitRoutes=['mission-control','c-26-intelligence','evidence-scanner','secret-files','mission-map'];
+const records=[1,4,11,13,16,21];
+const observations=[1,4,9,11,13,19];
+const topics=[
+ ['about-project-c-26','privacyBody'],['ilex','ilex.assignment'],['venn','venn.assignment'],['sorel','sorel.assignment'],
+ ['mission-control','fileObjective'],['spacecraft','drive.fiction'],['optical-cloaking-technology','cloakScience4'],
+ ['technology-lab','portable.fiction'],['photographic-archive','scannerIntro'],['the-mysterious-cargo','fileCargo'],
+ ['the-secret-message','fileSignal'],['about-the-creator','introCreator1'],['behind-the-investigation','introCreator5']
+];
+export function orbitKeywords(id,t){
+ const keys={
+  'mission-control':['commandIntro','fileObjective'],'c-26-intelligence':['assistantIntro','unknownAnswer'],
+  'evidence-scanner':['scannerIntro','annotations'],'secret-files':['fileCargo','fileSignal','fileCloak','fileObjective'],'mission-map':['mapIntro']
+ };
+ return (keys[id]||[]).map(t).join(' ');
+}
+export function orbitPage({entry,t,ui,esc,href,link,image,photos,phases,phaseLink,num,archivePath,editionCount,visitorCount}){
+ const id=entry.id;
+ const banner=key=>'<p class="orbit-brief">'+ui(key)+'</p>';
+ const links=list=>'<ul class="orbit-links">'+list.map(target=>'<li>'+link(target)+'</li>').join('')+'</ul>';
+ const jump=(photo)=>'<a class="action" href="'+archivePath+'#'+photo.id+'">'+ui('viewDetails')+' <bdi>'+photo.id+'</bdi></a>';
+ const row=(phase)=>'<article class="stage-record" data-stage="'+phase.id+'"><h2>'+phaseLink(phase.id)+'</h2><p>'+esc(phase.report)+'</p>'+links([phase.related])+'</article>';
+ if(id==='mission-control'){
+  return banner('commandIntro')+'<div class="orbit-console"><div class="orbit-metrics">'+[['statVisitors',visitorCount],['statPhotos',photos.length],['statPhases',phases.length],['statLanguage',editionCount]].map(([label,count])=>'<p><strong>'+num.format(count)+'</strong><span>'+ui(label)+'</span></p>').join('')+
+   '</div><div class="tools" id="stage-control" hidden><label>'+ui('sequencePosition')+'<input id="stage-position" type="range" min="1" max="'+phases.length+'" value="1"></label><output id="stage-number" for="stage-position"></output></div><div>'+phases.map(row).join('')+'</div></div><h2>'+ui('navResearch')+'</h2>'+
+   links(['investigation-timeline','mission-map','ilex','venn','sorel','college-research-activities','spacecraft','photographic-archive','technology-lab','the-signal','secret-files','c-26-intelligence']);
+ }
+ if(id==='c-26-intelligence'){
+  return banner('assistantIntro')+'<div class="orbit-console"><form id="assistant-form" hidden><label for="assistant-query">'+ui('askLabel')+'</label><div class="control-row"><input type="search" id="assistant-query" maxlength="200" required autocomplete="off"><button>'+ui('ask')+'</button></div></form><p id="assistant-status" role="status"></p><h2>'+ui('navResearch')+'</h2>'+
+   '<div class="assistant-topics">'+topics.map(([target,key],i)=>'<details data-topic="'+i+'"><summary>'+link(target).replace(/<[^>]+>/g,'')+'</summary><p>'+ui(key)+'</p><p>'+link(target)+'</p></details>').join('')+'</div></div>';
+ }
+ if(id==='evidence-scanner'){
+  const sliders=[['brightness',50,170,100],['contrast',50,170,100],['imageScale',100,185,100]];
+  return banner('scannerIntro')+'<div class="tools" id="scanner-tools" hidden><label>'+ui('photoSearch')+'<select id="scan-select">'+records.map(n=>'<option value="'+n+'">'+esc(photos[n-1].name)+'</option>').join('')+'</select></label>'+
+   sliders.map(([key,min,max,value])=>'<label>'+ui(key)+'<input type="range" id="scan-'+key+'" min="'+min+'" max="'+max+'" value="'+value+'"></label>').join('')+
+   '<button id="scan-reset" type="button">'+ui('reset')+'</button></div>'+
+   records.map(n=>{
+    const photo=photos[n-1];
+    return '<section class="scan-record" id="scan-'+photo.id+'" data-scan="'+n+'"><h2><bdi>'+photo.id+'</bdi> · '+esc(photo.name)+'</h2><figure class="scan-figure"><div>'+image(photo)+'</div><figcaption>'+ui('edited')+' · '+esc(photo.caption)+'</figcaption></figure><details><summary>'+ui('annotations')+'</summary><p>'+esc(photo.report)+'</p><p>'+phaseLink(photo.phase)+'</p></details><p>'+jump(photo)+'</p></section>';
+   }).join('');
+ }
+ if(id==='secret-files'){
+  return banner('filesIntro')+[['the-mysterious-cargo','fileCargo'],['the-secret-message','fileSignal'],['optical-cloaking-technology','fileCloak'],['theories-and-unanswered-questions','fileObjective']].map(([target,key])=>
+   '<section class="record-sheet"><h2>'+link(target)+'</h2><p>'+ui(key)+'</p></section>').join('')+
+   '<section class="orbit-console"><h2>'+ui('fileReveal')+'</h2><p>'+ui('filePuzzle')+'</p><p>'+ui('fileHint')+' '+phaseLink(11)+'</p><form id="file-puzzle" hidden><label for="file-answer">'+ui('reference')+'</label><div class="control-row"><input id="file-answer" maxlength="14" dir="ltr" required><button>'+ui('signalCheck')+'</button></div></form><p id="file-status" role="status"></p><details id="file-solution"><summary>'+ui('fileReveal')+'</summary><p><bdi>'+photos[12].id+'</bdi> · '+ui('fileCargo')+'</p>'+jump(photos[12])+'</details></section>';
+ }
+ if(id==='mission-map'){
+  const path='<svg viewBox="0 0 720 310" aria-hidden="true"><g fill="none" stroke="currentColor"><ellipse cx="360" cy="148" rx="301" ry="117"/><path d="M40 77h640m-640 78h640m-640 78h640M120 25v257m160-257v257m160-257v257m160-257v257" opacity=".32"/><path d="m116 66 242 0 244 0-486 179 242 0 244 0" stroke-dasharray="5 6"/></g></svg>';
+  return banner('mapIntro')+'<div class="orbit-map">'+path+'<ol>'+observations.map((phase,i)=>'<li><a href="#map-'+phase+'" data-point="'+phase+'"><bdi>'+num.format(i+1)+'</bdi><span>'+esc(phases[phase-1].name)+'</span></a></li>').join('')+
+   '</ol></div><div id="map-records">'+observations.map(phase=>'<section class="record-sheet" id="map-'+phase+'">'+row(phases[phase-1])+photos.filter(photo=>photo.phase===phase).slice(0,2).map(jump).join('')+'</section>').join('')+'</div>';
+ }
+ return '';
+}
+export const drawing={
+ search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
+ language:'<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.6" ry="8"/><path d="M4 12h16"/>',
+ settings:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 3v6m8 0v6m-6 0v6" stroke-width="3"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+};
+export function glyphIcon(name){
+ return '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">'+drawing[name]+'</svg>';
+}

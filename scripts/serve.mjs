@@ -9,7 +9,7 @@ const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml',
   '.webp':'image/webp', '.png':'image/png', '.xml':'application/xml', '.txt':'text/plain; charset=utf-8',
-  '.webmanifest':'application/manifest+json'
+  '.webmanifest':'application/manifest+json', '.woff2':'font/woff2'
 };
 const port = Number(process.env.C26_PORT || 8026);
 export const server = createServer(async (request, response) => {

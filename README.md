@@ -1,4 +1,4 @@
-# Project C-26 · Version 3.0
+# Project C-26 · Version 4.0
 
 **The Coventry College Alien Mystery** is an independent educational fiction archive created and founded by Nima Dirmina. It follows an imagined visit by three extraterrestrial researchers on Wednesday, 2 December 2026. Its photographs are AI-assisted reconstructions made from supplied location photographs. The project has no affiliation with Coventry College.
 
@@ -12,7 +12,7 @@ Run `node scripts/serve.mjs` from the repository root with Node.js 20 or newer. 
 
 | Path | Purpose |
 | --- | --- |
-| `index.html`, `pages/` | Static English home page and 25 research sections |
+| `index.html`, `pages/` | Static English home page and 30 research sections |
 | `fa/`, `ar/`, `ru/`, `ro/` | Generated translations, localized 404 pages and search indexes |
 | `content/articles.txt` | Article copy with titles and section headings |
 | `content/phases.tsv`, `content/photos.tsv` | Shared record IDs, chronological phases, English copy and asset assignments |
@@ -27,14 +27,21 @@ Run `node scripts/serve.mjs` from the repository root with Node.js 20 or newer. 
 
 ## Design system and research tools
 
-The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Audio is a quiet original Web Audio tone created locally after the visitor turns it on. A new page starts silent.
+The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The settings menu also controls a short optional introduction and the audio volume. The theme selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Audio is a quiet original Web Audio tone created locally after the visitor turns it on. A new page starts silent. The six font families are self-hosted as script subsets with their OFL licences in `assets/fonts/`.
 
 The SVG emblem, light and monochrome variants, primary wordmark, visitor diagrams and ND monogram live in `assets/icons/`. The mobile icons and social artwork can be regenerated with `python scripts/prepare_artwork.py --artwork-only --social-fonts C:/Windows/Fonts`.
 
-- **Spacecraft** loads a small dependency-free canvas renderer only on its own page. The renderer projects a fictional mesh in three dimensions. It supports rotation, zoom, partial cloaking and cargo inspection. The static cutaway is available without the renderer.
-- **The Signal** assigns distinctive geometric glyphs to the five editions’ writing systems. Its encoder and puzzle run entirely in the browser. The static key and solution also work with scripting disabled.
+- **Spacecraft** loads a small dependency-free canvas renderer only on its own page. The renderer projects a fictional mesh in three dimensions. It supports rotation, zoom, a 0–100% refractive cloaking demonstration, component links and cargo inspection. The static cutaway is available without the renderer.
+- **The Signal** assigns distinctive geometric glyphs to the five editions’ writing systems. Its encoder, symbol-ID decoder and puzzle run entirely in the browser. The static key and solution also work with scripting disabled.
 - **Technology Lab** contains eight illustrated fictional systems with established scientific comparisons. The intensity control adjusts their visual emphasis. The explanatory text is present in the page source.
 - **Timeline and archive** share stable phase and photo IDs. The timeline uses a numbered fictional sequence grouped by period. The archive has grid and index modes, a high-resolution viewer, and a comparison slider for documented original pairs.
+
+- **Mission Control and Mission Map** provide a 20-phase console and a six-point conceptual record map.
+- **C-26 Intelligence** matches visitor questions to an authored reference list. It uses no model, account, backend or transmitted input.
+- **Evidence Scanner** provides visual comparison controls on six archival images. Zoom, brightness and contrast are temporary display settings.
+- **Secret Files** presents four fictional notes and a skippable archive-ID puzzle.
+
+See [the Version 4.0 changelog](CHANGELOG.md) for the release scope. New page metadata and shared interface copy live in `content/orbit-pages.psv` and `content/orbit.psv`. The features are built by `scripts/orbit.mjs` and enhanced by `assets/js/orbit-tools.js`.
 
 ## Edit articles and translations
 
@@ -50,7 +57,7 @@ Run `node scripts/build.mjs` after editing. Review and commit the source and the
 
 ## Add a language
 
-Add an entry to the `locales` configuration in `scripts/build.mjs` with a URL code, BCP 47 language tag, native name and direction. Append columns to `interface.psv`, `page-text.psv`, `faq.psv`, `field-notes.psv`, `experience.psv`, `dossiers.psv` and `technology.psv`. Add `articles.txt`, `photos.psv` and `phases.psv` under `content/locales/<code>/`. Extend the Signal alphabet in `scripts/experience.mjs` and the expected editions and totals in `scripts/check-browser.mjs`. Review the new script’s font stack, direction, search normalization and glyph coverage before publishing.
+Add an entry to the `locales` configuration in `scripts/build.mjs` with a URL code, BCP 47 language tag, native name and direction. Append columns to `interface.psv`, `page-text.psv`, `faq.psv`, `field-notes.psv`, `experience.psv`, `dossiers.psv` `technology.psv`, `orbit.psv` and `orbit-pages.psv`. Add `articles.txt`, `photos.psv` and `phases.psv` under `content/locales/<code>/`. Extend the Signal alphabet in `scripts/experience.mjs` and the expected editions and totals in `scripts/check-browser.mjs`. Review the new script’s font stack, direction, search normalization and glyph coverage before publishing.
 
 The English page addresses and record anchors are stable. The selected language is restored on the bare project home address. Explicit language routes remain available. Search loads one localized index on first use and provides suggestions, relevant excerpts, highlights and a category filter. Arabic and Persian letter forms, Arabic-script digits and common accents are normalized locally.
 
@@ -72,7 +79,7 @@ The service worker registers after a home page loads. It requests the network fi
 
 Publish the root of `main` under GitHub repository **Settings → Pages → Deploy from a branch**. The committed `.nojekyll` enables direct static publishing. After pushing, check the live home page, archive, high-resolution assets and a missing URL. The project mount is `/coventry-alien/`, also used by the custom 404 at arbitrary URL depths.
 
-Run `node scripts/check-browser.mjs` for the browser suite. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-3-local/` or `qa-output/version-3-live/`.
+Run `node scripts/check-browser.mjs` for the browser suite. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-4-local/` or `qa-output/version-4-live/`.
 
 ## Search Console and analytics
 

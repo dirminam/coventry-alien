@@ -58,6 +58,41 @@ get('preferences').hidden = false;
 
 const audioToggle = get('audio-toggle');
 const audioStatus = get('audio-status');
+const volume = get('audio-volume');
+const introSetting = get('intro-setting');
+function saved(key){try{return localStorage.getItem(key);}catch{return null;}}
+function remember(key,value){try{localStorage.setItem(key,value);}catch{}}
+volume.value = saved('c26-volume') ?? volume.value;
+introSetting.checked = saved('c26-intro') !== 'off';
+introSetting.addEventListener('change',()=>remember('c26-intro',introSetting.checked?'on':'off'));
+let master;
+const amplitude = () => .06*Number(volume.value)/100;
+volume.addEventListener('input',()=>{
+  remember('c26-volume',volume.value);
+  if(audioContext && master) master.gain.setTargetAtTime(amplitude(),audioContext.currentTime,.12);
+});
+const intro = get('archive-intro');
+if(intro){
+  let timer;
+  const skip=get('intro-skip');
+  const dismiss=()=>{
+    clearTimeout(timer);
+    if(document.activeElement===skip) get('intro-replay').focus();
+    intro.hidden=true;
+  };
+  function play(){
+    if(reducedMotion.matches)return;
+    intro.hidden=false;
+    clearTimeout(timer);
+    timer=setTimeout(dismiss,2100);
+  }
+  skip.addEventListener('click',dismiss);
+  intro.addEventListener('keydown',event=>{if(event.key==='Escape')dismiss();});
+  get('intro-replay').addEventListener('click',play);
+  let seen=true;
+  try {seen=sessionStorage.getItem('c26-v4-intro')==='seen';sessionStorage.setItem('c26-v4-intro','seen');}catch{}
+  if(!seen&&introSetting.checked&&doc.dataset.theme==='extraterrestrial')play();
+}
 let audioContext;
 audioToggle.addEventListener('click',async () => {
   audioToggle.disabled = true;
@@ -69,9 +104,9 @@ audioToggle.addEventListener('click',async () => {
       const Audio = window.AudioContext || window.webkitAudioContext;
       if(!Audio) throw new Error();
       audioContext = new Audio();
-      const master = audioContext.createGain();
+      master = audioContext.createGain();
       master.gain.setValueAtTime(0,audioContext.currentTime);
-      master.gain.setTargetAtTime(.021,audioContext.currentTime,.23);
+      master.gain.setTargetAtTime(amplitude(),audioContext.currentTime,.23);
       master.connect(audioContext.destination);
       for(const frequency of [48,72,109]){
         const oscillator = audioContext.createOscillator();
@@ -98,7 +133,7 @@ audioToggle.addEventListener('click',async () => {
   }
 });
 
-const menuGroups = [...document.querySelectorAll('.mission-nav details')];
+const menuGroups = [...document.querySelectorAll('.mission-nav details,.header-pop')];
 for(const group of menuGroups) {
   group.addEventListener('toggle',() => {
     if(group.open) menuGroups.forEach(peer => { if(peer !== group) peer.open = false; });
@@ -108,7 +143,7 @@ for(const group of menuGroups) {
   });
 }
 document.addEventListener('pointerdown',event => {
-  if(!event.target.closest('.mission-nav')) menuGroups.forEach(group => { group.open = false; });
+  if(!event.target.closest('.mission-nav,.header-pop')) menuGroups.forEach(group => { group.open = false; });
 });
 
 const copy = get('copy-creator-email');
@@ -134,8 +169,15 @@ if(copy) {
 const mobile = matchMedia('(max-width: 740px), (max-width: 940px) and (max-height: 500px) and (pointer: coarse)');
 const sidebar = get('section-nav');
 const navToggle = get('nav-toggle');
+const settingsMenu=document.querySelector('.settings-pop');
 function syncNav(){
   navToggle.hidden = !mobile.matches;
+  const parent=mobile.matches?sidebar:navToggle.parentElement;
+  if(settingsMenu.parentElement!==parent) {
+    settingsMenu.open=false;
+    if(mobile.matches)parent.prepend(settingsMenu);
+    else navToggle.before(settingsMenu);
+  }
   const expanded = navToggle.getAttribute('aria-expanded') === 'true';
   sidebar.dataset.expanded = String(expanded);
   sidebar.hidden = mobile.matches && !expanded;
@@ -175,6 +217,13 @@ const matches = (text,terms) => terms.every(term => text.includes(term));
 const searchForm = get('site-search');
 const searchPanel = get('search-panel');
 const searchInput = get('site-query');
+const searchOverlay = get('search-overlay');
+const searchOpen = get('search-open');
+searchOpen.addEventListener('click',()=>{
+  if(!searchOverlay.open)searchOverlay.showModal();
+  searchInput.focus();
+});
+searchOverlay.addEventListener('close',()=>searchOpen.focus());
 let indexRequest;
 function loadIndex() {
   if(window.caseSearchIndex) return Promise.resolve(window.caseSearchIndex);
@@ -243,16 +292,14 @@ function showResults(){
   }));
 }
 categoryControl.addEventListener('change',showResults);
-searchForm.addEventListener('submit',async event => {
-  event.preventDefault();
+async function runSearch(moveFocus){
   const request = ++searchRequest;
   const terms = queryTerms(searchInput.value);
   const list = get('search-results');
   const count = get('search-count');
   list.replaceChildren();
-  categoryControl.replaceChildren(new Option(ui.resultAll,''));
   searchPanel.hidden = false;
-  get('search-heading').focus();
+  if(moveFocus)get('search-heading').focus();
   count.textContent = terms.length ? '' : ui.enterSearch;
   if(!terms.length) return;
   try {
@@ -266,23 +313,35 @@ searchForm.addEventListener('submit',async event => {
       entry, score:terms.reduce((sum,term) => sum + (title.includes(term) ? 5 : 0) + (summary.includes(term) ? 2 : 0),0)
     })).sort((left,right) => right.score-left.score);
     submittedTerms = terms;
-    for(const kind of [...new Set(index.map(entry => entry.kind))].sort((left,right) => left.localeCompare(right,doc.lang))) {
-      categoryControl.append(new Option(kind,kind));
+    if(categoryControl.options.length===1){
+      for(const kind of [...new Set(index.map(entry => entry.kind))].sort((left,right) => left.localeCompare(right,doc.lang))) {
+        categoryControl.append(new Option(kind,kind));
+      }
     }
     showResults();
   } catch {
     if(request === searchRequest) count.textContent = ui.searchUnavailable;
   }
+}
+let searchDelay;
+searchForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  clearTimeout(searchDelay);
+  runSearch(true);
+});
+searchInput.addEventListener('input',()=>{
+  clearTimeout(searchDelay);
+  searchDelay=setTimeout(()=>runSearch(false),125);
 });
 function closeSearch(){
   searchRequest++;
-  searchPanel.hidden = true;
-  searchInput.focus();
+  clearTimeout(searchDelay);
+  if(searchOverlay.open)searchOverlay.close();
 }
 get('close-search').addEventListener('click',closeSearch);
 searchPanel.addEventListener('keydown',event => { if(event.key === 'Escape') closeSearch(); });
 get('search-results').addEventListener('click',event => {
-  if(event.target.closest('a')) searchPanel.hidden = true;
+  if(event.target.closest('a')) closeSearch();
 });
 
 function targetRecord(rows) {

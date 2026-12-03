@@ -42,10 +42,32 @@
   const encoder = get('signal-encoder');
   const input = get('signal-input');
   const output = get('signal-output');
+  const ids=new Map([...document.querySelectorAll('[data-letter]')].map(item=>[item.dataset.letter,item.querySelector('small').textContent.trim()]));
+  const inverse=new Map([...ids].map(([letter,code])=>[code,letter]));
+  const codes=get('signal-codes');
+  const plain=get('signal-decoded');
+  const idOutput=get('signal-ids');
+  function decode(){
+    plain.textContent=codes.value.trim().toUpperCase().split(/\s+/).filter(Boolean).map(code=>code==='/'?' ':inverse.get(code)||code).join('');
+  }
+  codes.addEventListener('input',decode);
   encoder.hidden=false;
-  input.addEventListener('input',()=>{
-    const encoded = [...input.value.normalize('NFC').toLocaleUpperCase(language)].map(letter =>
+  function encode(){
+    const letters=[...input.value.normalize('NFC').toLocaleUpperCase(language)];
+    const encoded = letters.map(letter =>
       lookup.get(letter)?.cloneNode(true) || document.createTextNode(letter));
     output.replaceChildren(...encoded);
+    idOutput.textContent=letters.filter(letter=>!/[\p{M}\u200c\u200d]/u.test(letter)).map(letter=>ids.get(letter)||(/\s/u.test(letter)?'/':letter)).join(' ');
+  }
+  input.addEventListener('input',encode);
+  get('signal-copy').addEventListener('click',async()=>{
+    if(!idOutput.textContent)return;
+    try{await navigator.clipboard.writeText(idOutput.textContent);get('signal-copy-status').textContent=ui.symbolsCopied;}
+    catch{get('signal-copy-status').textContent=ui.symbolsCopyFailed;}
+  });
+  get('signal-reset').addEventListener('click',()=>{
+    codes.value=input.value='';
+    get('signal-copy-status').textContent='';
+    encode();decode();input.focus();
   });
 })();

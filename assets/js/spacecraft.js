@@ -7,6 +7,9 @@
   if(!context) return;
   const controlPanel = document.getElementById('ship-controls');
   const status = document.getElementById('ship-status');
+  const intensity=document.getElementById('ship-intensity');
+  const percent=document.getElementById('ship-percent');
+  const fmt=new Intl.NumberFormat(document.documentElement.lang,{style:'percent'});
   const ui = JSON.parse(document.body.dataset.ui);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const initial = {yaw:.48,pitch:-.40,zoom:1,cloak:false,cargo:false,alpha:1};
@@ -57,7 +60,13 @@
     context.strokeStyle = '#223a50';
     context.lineWidth = 1;
     for(let i=22;i<width;i+=34){line([[i,15],[i,height-15]]);context.stroke();}
-    for(let i=22;i<height;i+=34){line([[18,i],[width-18,i]]);context.stroke();}
+    const refraction=Math.max(0,1-state.alpha)*16;
+    for(let i=22;i<height;i+=34){
+      context.beginPath();
+      context.moveTo(18,i);
+      context.quadraticCurveTo(width*.53,i+Math.sin(i*.078)*refraction,width-18,i);
+      context.stroke();
+    }
     context.strokeStyle = '#456d82';
     context.setLineDash([4,6]);
     context.beginPath();
@@ -106,6 +115,15 @@
     };
     transition=requestAnimationFrame(tick);
   }
+  intensity.addEventListener('input',()=>{
+    cancelAnimationFrame(transition);
+    const amount=Number(intensity.value)/100;
+    state.cloak=amount>0;
+    state.alpha=1-amount*.97;
+    percent.textContent=fmt.format(amount);
+    setStatus(state.cloak?'cloakPartial':'cloakClear');
+    draw();
+  });
   function setStatus(label){
     status.textContent = ui[label];
     controlPanel.querySelector('[data-ship="cloak"]').setAttribute('aria-pressed',String(state.cloak));
@@ -120,8 +138,8 @@
       case 'up': state.pitch = Math.min(1.14,state.pitch+.12); break;
       case 'down': state.pitch = Math.max(-1.14,state.pitch-.12); break;
       case 'cargo': state.cargo = !state.cargo; setStatus(state.cargo?'cargoShown':'cargoClosed'); break;
-      case 'cloak': state.cloak = !state.cloak; cloak(state.cloak); setStatus(state.cloak?'cloakPartial':'cloakClear'); break;
-      case 'reset': cancelAnimationFrame(transition); Object.assign(state,initial); setStatus('cloakClear'); break;
+      case 'cloak': state.cloak = !state.cloak; intensity.value=state.cloak?85:0; percent.textContent=fmt.format(Number(intensity.value)/100); cloak(state.cloak); setStatus(state.cloak?'cloakPartial':'cloakClear'); break;
+      case 'reset': cancelAnimationFrame(transition); Object.assign(state,initial); intensity.value=0;percent.textContent=fmt.format(0);setStatus('cloakClear'); break;
     }
     draw();
   }

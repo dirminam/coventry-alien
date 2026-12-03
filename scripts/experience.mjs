@@ -48,7 +48,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLin
   if(id === 'home'){
     const stats = [
       ['statPhotos',photoCount,'photographic-archive'],['statPhases',phaseCount,'investigation-timeline'],
-      ['statVisitors',Object.keys(profiles).length,'the-three-visitors'],['statRoutes',routeCount,'behind-the-investigation'],
+      ['statVisitors',Object.keys(profiles).length,'the-three-visitors'],
       ['statLanguage',editionCount,null]
     ];
     return '<section class="mission-hero"><div class="mission-lede"><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
@@ -68,7 +68,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLin
       ui('home'+period) + ' ' + phaseLink(id) + '</p></li>').join('') +
       '</ul></section><section><h2>' + ui('techPreview') + '</h2>' + diagram('drive',t('drive.title')) + '<p>' + ui('spaceFiction') +
       '</p>' + pageLinks(['spacecraft','optical-cloaking-technology','technology-lab']) + '</section></div><section class="mission-section"><h2>' +
-      ui('latestAdditions') + '</h2>' + pageLinks(['the-signal','technology-lab','about-the-creator','behind-the-investigation','research-notes']) + '</section>' + table();
+      ui('latestAdditions') + '</h2>' + pageLinks(['mission-control','the-signal','c-26-intelligence','evidence-scanner','secret-files','mission-map','about-the-creator','behind-the-investigation']) + '</section>' + table();
   }
   if(profiles[id]){
     const profile = profiles[id];
@@ -77,7 +77,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLin
       ui('profileFiction') + ' · ' + esc(profile.name) + '"><figcaption>' + ui('profileFiction') +
       ' · <bdi>' + profile.code + '</bdi></figcaption></figure><dl class="dossier">' +
       fields.map(field => '<div><dt>' + ui(field) + '</dt><dd>' + ui(id+'.'+field) + '</dd></div>').join('') +
-      '</dl></section><section><h2>' + ui('associated') + '</h2><ul class="profile-phases">' + profile.phases.map(value => '<li>' + phaseLink(value) + '</li>').join('') +
+      '<div><dt>'+ui('v4Bio')+'</dt><dd>'+ui('v4Body')+'</dd></div></dl></section><section><h2>' + ui('associated') + '</h2><ul class="profile-phases">' + profile.phases.map(value => '<li>' + phaseLink(value) + '</li>').join('') +
       '</ul>' + strip(profile.photos) + '</section>';
   }
   if(id === 'spacecraft'){
@@ -87,10 +87,11 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLin
       '"><div id="ship-controls" class="ship-controls" hidden><p id="ship-instructions">' +
       ui('spaceInstructions') + '</p><div class="control-row">' + button('left','turnLeft') + button('right','turnRight') +
       button('in','zoomIn') + button('out','zoomOut') + button('cloak','toggleCloak',true) + button('cargo','toggleCargo',true) + button('reset','resetModel') +
-      '</div><p id="ship-status" role="status"></p></div><figure class="ship-stage"><img id="ship-fallback" src="' + asset('icons/spacecraft-cutaway.svg') +
+      '</div><div id="cloak-simulator"><label>'+ui('cloakIntensity')+' <input type="range" id="ship-intensity" min="0" max="100" value="0"> <output id="ship-percent" for="ship-intensity">0%</output></label></div><p id="ship-status" role="status"></p></div><figure class="ship-stage"><img id="ship-fallback" src="' + asset('icons/spacecraft-cutaway.svg') +
       '" width="720" height="400" alt="' + ui('spaceStill') + '"><canvas id="ship-canvas" hidden width="720" height="400" tabindex="0" aria-label="' +
-      ui('spaceCanvas') + '" aria-describedby="ship-instructions"></canvas></figure></section><div class="research-columns">' +
-      ['drive','energy','portable','cloak'].map(system => '<section><h2>' + ui(system+'.title') + '</h2>' +
+      ui('spaceCanvas') + '" aria-describedby="ship-instructions"></canvas></figure><p>'+ui('cloakScience4')+'</p><nav aria-label="'+ui('modelHotspots')+'" class="control-row">'+
+      ['drive','energy','portable','cloak'].map(system=>'<a class="action" href="#ship-'+system+'">'+ui(system+'.title')+'</a>').join('')+'<a class="action" href="'+href('the-mysterious-cargo')+'">'+ui('equipment')+' · '+link('the-mysterious-cargo').replace(/<[^>]+>/g,'')+'</a></nav></section><div class="research-columns">' +
+      ['drive','energy','portable','cloak'].map(system => '<section class="record-sheet" id="ship-'+system+'"><h2>' + ui(system+'.title') + '</h2>' +
       diagram(system,t(system+'.title')) + '<p><strong>' + ui('fictionLabel') + '.</strong> ' + ui(system+'.fiction') +
       '</p><p><strong>' + ui('scienceLabel') + '.</strong> ' + ui(system+'.science') + '</p></section>').join('') +
       '</div><section><h2>' + ui('associated') + '</h2><p>' + link('the-mysterious-cargo') + ' · ' + link('technology-lab') +
@@ -120,7 +121,10 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLin
       ui('signalReveal') + '</summary><blockquote id="signal-plaintext">' + ui('signalText') +
       '</blockquote></details></section><section id="signal-encoder" hidden><h2>' + ui('signalEncode') + '</h2><label for="signal-input">' +
       ui('signalInput') + '</label><textarea id="signal-input" maxlength="140" rows="3" dir="auto"></textarea><p>' + ui('signalUnsupported') +
-      '</p><div class="glyph-run" id="signal-output" role="region" aria-label="' + ui('signalOutput') + '"></div></section>';
+      '</p><div class="glyph-run" id="signal-output" role="region" aria-label="' + ui('signalOutput') + '"></div><p id="signal-ids" dir="ltr"></p><div class="control-row">'+
+      '<button type="button" id="signal-copy">'+ui('copySymbols')+'</button><button type="button" id="signal-reset">'+ui('signalReset')+'</button></div><p id="signal-copy-status" role="status"></p>'+
+      '<h2>'+ui('decode')+'</h2><p id="decode-help">'+ui('decodeHelp')+'</p><label for="signal-codes">'+ui('decode')+'</label><textarea id="signal-codes" rows="2" dir="ltr" aria-describedby="decode-help" maxlength="560"></textarea>'+
+      '<output id="signal-decoded" for="signal-codes" aria-live="polite"></output></section>';
   }
   if(id === 'about-the-creator'){
     return '<div class="creator-feature"><div class="monogram"><img src="' + asset('icons/nima-dirmina.svg') + '" width="240" height="220" alt=""><p class="signature" dir="ltr">Nima Dirmina</p></div>' +
@@ -129,7 +133,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,strip,phaseLin
       '</a><button id="copy-creator-email" type="button" hidden>' + ui('copyEmail') + '</button><a class="action" href="' + repository + '">' +
       ui('repository') + '</a></div><p><bdi id="creator-email">' + email + '</bdi></p><p id="email-status" role="status"></p></div></div><div class="article-body">' +
       '<h2>' + ui('creatorStory') + '</h2><p>' + ui('introCreator2') + '</p><p>' + ui('introCreator3') +
-      '</p><h2>' + ui('creatorPhilosophy') + '</h2><p>' + ui('introCreator4') + '</p><p>' + ui('introCreator5') + '</p><p>' + ui('introCreator6') +
+      '</p><h2>' + ui('creatorPhilosophy') + '</h2><p>' + ui('introCreator4') + '</p><p>' + ui('introCreator5') + '</p><p>' + ui('v4Creator7') + '</p><p>' + ui('introCreator6') +
       '</p><h2>' + ui('credits') + '</h2><p>' + ui('creatorCredits') + '</p><p>' + link('behind-the-investigation') + '</p></div>';
   }
   if(id === 'the-three-visitors') return deck(Object.keys(profiles));
