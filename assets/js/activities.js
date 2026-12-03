@@ -8,7 +8,9 @@
     const select = get('lab-system');
     const level = get('lab-level');
     const cards = [...document.querySelectorAll('[data-lab]')];
+    const ratio=new Intl.NumberFormat(document.documentElement.lang,{style:'percent'});
     function display(){
+      get('lab-percent').textContent=ratio.format(Number(level.value)/100);
       cards.forEach(card => {
         card.hidden = card.dataset.lab !== select.value;
         card.style.setProperty('--intensity',Number(level.value)/100);
@@ -51,6 +53,12 @@
     plain.textContent=codes.value.trim().toUpperCase().split(/\s+/).filter(Boolean).map(code=>code==='/'?' ':inverse.get(code)||code).join('');
   }
   codes.addEventListener('input',decode);
+  document.querySelector('.signal-key').addEventListener('click',event=>{
+    const symbol=event.target.closest('[data-insert]');
+    if(!symbol)return;
+    const next=[codes.value.trim(),symbol.dataset.insert].filter(Boolean).join(' ');
+    if(next.length<=codes.maxLength){codes.value=next;decode();}
+  });
   encoder.hidden=false;
   function encode(){
     const letters=[...input.value.normalize('NFC').toLocaleUpperCase(language)];

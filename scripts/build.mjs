@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { email, extension, profiles, repository, systems } from './experience.mjs';
+import { immersivePage, immersiveRoutes } from './immersive.mjs';
 import { glyphIcon, orbitKeywords, orbitPage, orbitRoutes } from './orbit.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -33,17 +34,17 @@ const definitions = [
   ['About Project C-26',[1]], ['Behind the Investigation',[13,2,3]],
   ['Ilex',[]], ['Venn',[]], ['Sorel',[]], ['Spacecraft',[]],
   ['The Signal',[]], ['Technology Lab',[]], ['About the Creator',[]],
-  ['Mission Control',[]], ['C-26 Intelligence',[]], ['Evidence Scanner',[]], ['Secret Files',[]], ['Mission Map',[]]
+  ['Mission Control',[]], ['C-26 Intelligence',[]], ['Evidence Scanner',[]], ['Secret Files',[]], ['Mission Map',[]], ['Virtual Mission Tour',[]], ['Visitor Reconstruction',[]]
 ].map(([legacy,photos], index) => ({legacy, photos, id:slug(legacy), file:index ? 'pages/' + slug(legacy) + '.html' : 'index.html'}));
 const byId = Object.fromEntries(definitions.map(entry => [entry.id,entry]));
 const groups = [
-  ['navOverview',[0,26,1]], ['navInvestigation',[7,30,2,8,9,10,11,13,14]], ['navVisitors',[3,19,20,21,4]],
+  ['navOverview',[0,26,1]], ['navInvestigation',[7,30,2,8,9,10,11,13,14,31]], ['navVisitors',[3,19,20,21,4,32]],
   ['navTechnology',[22,24,5,6]], ['navPhotography',[12,28]], ['navResearch',[23,27,29,16,18,15]], ['navAbout',[17,25]]
 ];
-const related = [[7,12,18],[2,16,12],[3,6,13],[4,8,11],[3,9,16],[6,10,11],[2,10,13],[2,12,13],
+const related = [[31,32,7,12,18],[2,16,12],[3,6,13],[4,8,11],[3,9,16],[6,10,11],[2,10,13],[2,12,13],
   [3,9,5],[8,11,14],[22,6,13],[23,3,14],[7,16,18],[2,22,14],[10,11,16],[17,12,18],[1,12,18],[25,18,15],[16,12,25],
   [3,4,20],[3,23,21],[3,22,19],[24,10,6],[11,20,18],[22,5,6],[17,18,16],
-  [7,30,27],[26,23,29],[12,18,7],[10,11,27],[7,26,12]];
+  [7,30,27],[26,23,29],[12,18,7],[10,11,27],[7,26,12],[7,30,12],[3,19,20,21]];
 const sourcePhases = rows('phases.tsv');
 const sourcePhotos = rows('photos.tsv');
 const photoExpansion = read('content/ref2.psv').split(/^@/m).filter(Boolean).map((block,index) => {
@@ -59,8 +60,8 @@ const photoExpansion = read('content/ref2.psv').split(/^@/m).filter(Boolean).map
 });
 const sourcePhaseNotes = rows('ref2-notes.psv');
 matrix(sourcePhaseNotes,1+locales.length,'Expanded timeline notes');
-const labels = ['interface.psv','experience.psv','dossiers.psv','technology.psv','orbit.psv'].flatMap(rows);
-const pageSummaries = ['page-text.psv','orbit-pages.psv'].flatMap(rows);
+const labels = ['interface.psv','experience.psv','dossiers.psv','technology.psv','orbit.psv','immersive.psv'].flatMap(rows);
+const pageSummaries = ['page-text.psv','orbit-pages.psv','immersive-pages.psv'].flatMap(rows);
 const faqTexts = rows('faq.psv');
 const fieldNotes = rows('field-notes.psv');
 const assets = 'assets/';
@@ -70,7 +71,7 @@ const phaseAnchor = phase => '#phase-' + pad(phase.id);
 const bdi = value => '<bdi dir="ltr">' + esc(value) + '</bdi>';
 const runtimeKeys = ['results','noResultsV3','enterSearch','searchUnavailable','photosShown','zoomIn','zoomOut','phasesShown','expandPhases','collapsePhases','of',
   'resultAll','soundLabel','soundOff','soundOn','soundUnavailable','emailCopied','emailCopyFailed','cloakClear','cloakPartial','cargoShown','cargoClosed','signalCorrect','signalTry',
-  'unknownAnswer','symbolsCopied','symbolsCopyFailed'];
+  'unknownAnswer','symbolsCopied','symbolsCopyFailed',...labels.filter(row=>/^(music|tour|viewFullscreen6|viewExit6)/.test(row[0])).map(row=>row[0])];
 function matrix(rows, width, name){
   for(const [index,row] of rows.entries()) if(row.length !== width || row.some(cell => !cell.trim())) throw Error(name + ' row ' + (index + 1) + ' is incomplete');
 }
@@ -251,7 +252,7 @@ function build(locale, column){
       '</tbody></table>';
     const entryById = id => entries[indexFor[id]];
     const phaseLink = id => link(timelineEntry, phases[id-1].name, phaseAnchor(phases[id-1]));
-    const extended = missing ? '' : (orbitRoutes.includes(entry.id) ? orbitPage({
+    const extended = missing ? '' : immersiveRoutes.includes(entry.id) ? immersivePage({entry,ui,esc,asset,href:id=>route(entryById(id)),link:id=>link(entryById(id)),photos,phases,phaseLink,image,imagePath,archivePath:route(archiveEntry),profiles}) : (orbitRoutes.includes(entry.id) ? orbitPage({
       entry,t,ui,esc,href:id => route(entryById(id)),link:id => link(entryById(id)),
       image,photos,phases,phaseNotes,phaseLink,num,archivePath:route(archiveEntry),editionCount:locales.length,visitorCount:Object.keys(profiles).length
     }) : extension({
@@ -282,6 +283,7 @@ function build(locale, column){
     }
     const sidebar = groups.map(([heading,indices]) => '<section><h2>' + ui(heading) + '</h2><ul>' + indices.map(i => '<li><a href="' + route(e(i)) +
       '"' + (entry.id === e(i).id ? ' aria-current="page"' : '') + '>' + esc(e(i).name) + '</a></li>').join('') + '</ul></section>').join('');
+    const drawer = '<dialog id="mobile-drawer" aria-labelledby="drawer-title"><header class="drawer-title"><strong id="drawer-title">'+ui('navDrawer')+'</strong><button type="button" id="drawer-close" autofocus>'+ui('close')+'</button></header><div id="drawer-settings"></div><nav id="drawer-nav" aria-label="'+ui('navDrawer')+'">'+groups.map(([heading,indices],i)=>'<details name="c26-drawer-group"'+(indices.includes(index)?' open':'')+'><summary>'+glyphIcon(['menu','settings','language','settings','search','search','language'][i])+'<span>'+ui(heading)+'</span></summary><ul>'+indices.map(n=>'<li><a href="'+route(e(n))+'"'+(index===n?' aria-current="page"':'')+'>'+esc(e(n).name)+'</a></li>').join('')+'</ul></details>').join('')+'</nav></dialog>';
     const navigation = '<nav class="mission-nav" aria-label="' + ui('mainNav') + '"><ul>' + groups.map(([heading,indices]) => {
       if(indices.length === 1) return '<li><a href="' + route(e(indices[0])) + '"' + (index === indices[0] ? ' aria-current="page"' : '') +
         '>' + ui(heading) + '</a></li>';
@@ -319,11 +321,15 @@ function build(locale, column){
       (other.code === locale.code ? ' aria-current="true"' : '') + '>' + other.name + '</a></li>').join('') + '</ul></nav>';
     const searchIndex = locale.code === 'en' ? asset('js/search-index.js') : languagePath + 'search-index.js';
     const runtime = esc(JSON.stringify(Object.fromEntries(runtimeKeys.map(key => [key,t(key)]))));
+    const soundtrack = entry.id==='the-departure'?2:['mission-control','spacecraft','technology-lab','optical-cloaking-technology','extraterrestrial-technology','visitor-reconstruction'].includes(entry.id)?1:0;
+    const music = '<details class="music-player" id="music-player" hidden><summary>'+ui('musicPlayer')+' · <span id="music-title"></span></summary><div class="music-controls">'+
+      '<button type="button" id="audio-toggle" aria-pressed="false">'+ui('soundOff')+'</button><div class="control-row"><button type="button" id="music-previous">'+ui('musicPrevious')+'</button><button type="button" id="music-next">'+ui('musicNext')+'</button></div>'+
+      '<button type="button" id="music-mute" aria-pressed="false">'+ui('musicMute')+'</button><label>'+ui('volume')+'<input type="range" min="0" max="100" value="35" id="audio-volume"></label>'+
+      '<label>'+ui('musicProgress')+'<input type="range" id="music-progress" min="0" max="1" step=".25" value="0" disabled></label><output id="music-clock" dir="ltr"></output><p id="audio-status" role="status"></p>'+
+      '<audio id="ambient-track" preload="none" loop data-base="'+asset('audio/')+'" data-default="'+soundtrack+'"></audio></div></details>';
     const preferences = '<div class="preferences" id="preferences"><label for="theme-select">' + ui('themeLabel') + '</label>' +
-      controls('theme-select',[['extraterrestrial',t('themeExtraterrestrial')],['dark',t('themeDark')],['archive',t('themeArchive')]]) +
-      '<button type="button" id="audio-toggle" aria-pressed="false" aria-label="' + ui('soundLabel') + ' · ' + ui('soundOff') + '">' + ui('soundOff') +
-      '</button><span class="sr-only" role="status" id="audio-status"></span><audio id="ambient-track" preload="none" loop data-src="' + asset('audio/c26-ambient.wav') + '"></audio></div>';
-    const featureScript = entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : orbitRoutes.includes(entry.id) ? 'orbit-tools.js' : '';
+      controls('theme-select',[['extraterrestrial',t('themeExtraterrestrial')],['dark',t('themeDark')],['archive',t('themeArchive')]]) + '</div>';
+    const featureScript = entry.id === 'virtual-mission-tour' ? 'mission-tour.js' : entry.id === 'visitor-reconstruction' ? 'visitor-entry.js' : entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : orbitRoutes.includes(entry.id) ? 'orbit-tools.js' : '';
     const searchOverlay = '<dialog id="search-overlay" aria-labelledby="search-heading"><div class="search-head"><h2 id="search-heading" tabindex="-1">'+ui('searchResults')+
       '</h2><button type="button" id="close-search">'+ui('closeSearch')+'</button></div><form id="site-search" role="search"><label class="sr-only" for="site-query">'+
       ui('searchLabel')+'</label><input type="search" id="site-query" list="search-suggestions" autocomplete="off" required placeholder="'+ui('searchPlaceholder')+
@@ -340,24 +346,24 @@ function build(locale, column){
         '" imagesizes="100vw" fetchpriority="high"><link rel="preload" as="image" media="(min-width: 431px)" href="' + heroWide + '" imagesrcset="' + heroWideSet +
         '" imagesizes="' + heroImageSizes + '" fetchpriority="high">' : '') +
       '<link rel="stylesheet" href="' + asset('fonts/fonts.css') + '"><link rel="stylesheet" href="' + asset('css/archive.css') + '"><link rel="stylesheet" href="' + asset('css/experience.css') +
-      '"><link rel="stylesheet" href="' + asset('css/orbit.css') + '"><script defer src="' +
+      '"><link rel="stylesheet" href="' + asset('css/orbit.css') + '"><link rel="stylesheet" href="' + asset('css/immersive.css') + '"><script defer src="' +
       asset(missing && locale.code === 'en' ? 'js/error-page.js' : 'js/archive.js') + '"></script>' +
-      (featureScript ? '<script defer src="' + asset('js/'+featureScript) + '"></script>' : '') + '</head><body id="top" data-base="' + languagePath + '" data-language="' + locale.code + '" data-page="' + entry.id + '" data-search-index="' + searchIndex + '" data-worker="' + rootPath + 'sw.js" data-ui="' + runtime +
+      (!missing || locale.code !== 'en' ? '<script defer src="' + asset('js/music.js') + '"></script>' : '') + (featureScript ? '<script defer src="' + asset('js/'+featureScript) + '"></script>' : '') + '</head><body id="top" data-base="' + languagePath + '" data-language="' + locale.code + '" data-page="' + entry.id + '" data-search-index="' + searchIndex + '" data-worker="' + rootPath + 'sw.js" data-ui="' + runtime +
       '"><a class="skip" href="#main">' + ui('skip') + '</a><div class="site"><header class="masthead"><div class="mast-line"><a class="identity" href="' + route(homeEntry) + '"><img src="' +
       asset('icons/c26.svg') + '" width="60" height="60" alt=""><span><strong>' + ui('identity') + ' ' + bdi('C-26') +
       '</strong></span></a><div class="header-tools"><button type="button" class="icon-button" id="search-open" aria-label="'+ui('searchLabel')+'" aria-haspopup="dialog">'+glyphIcon('search')+
       '</button><details class="header-pop"><summary class="icon-button" aria-label="'+locale.code.toUpperCase()+' · '+ui('languages')+'">'+glyphIcon('language')+'<bdi>'+locale.code.toUpperCase()+'</bdi></summary>'+selector+
-      '</details><details class="header-pop settings-pop"><summary class="icon-button" aria-label="'+ui('settings')+'">'+glyphIcon('settings')+'</summary><div class="settings-inner">'+preferences+
-      '<div class="extra-settings"><label>'+ui('volume')+'<input type="range" min="0" max="100" value="35" id="audio-volume"></label><label><input type="checkbox" checked id="intro-setting"> '+ui('introSetting')+
+      '</details><details class="header-pop settings-pop"><summary class="icon-button" aria-label="'+ui('settings')+'">'+glyphIcon('settings')+'</summary><div class="settings-inner">'+preferences+music+
+      '<div class="extra-settings"><label><input type="checkbox" checked id="intro-setting"> '+ui('introSetting')+
       '</label>'+(isHome?'<button id="intro-replay" type="button">'+ui('replayIntro')+'</button>':'')+'</div></div></details>'+
-      '<button type="button" class="icon-button" id="nav-toggle" aria-label="'+ui('sections')+'" aria-expanded="false" aria-controls="section-nav">'+glyphIcon('menu')+
-      '</button></div></div>'+navigation+'</header>'+searchOverlay+
+      '<button type="button" class="icon-button" id="nav-toggle" aria-label="'+ui('sections')+'" aria-expanded="false" aria-controls="mobile-drawer" aria-haspopup="dialog">'+glyphIcon('menu')+
+      '</button></div></div>'+navigation+'</header>'+searchOverlay+drawer+
       (isHome?'<aside id="archive-intro" hidden><img width="84" height="84" src="'+asset('icons/c26.svg')+'" alt=""><strong><bdi>C-26</bdi> · '+ui('introAccess')+
         '</strong><button type="button" id="intro-skip">'+ui('skipIntro')+'</button></aside>':'')+
       '<div class="layout"><nav id="section-nav" class="sidebar" aria-label="' + ui('investigationSections') + '">' + sidebar + '</nav><main id="main" tabindex="-1">' + crumb +
       fictionNotice + (isHome ? '' : '<h1>' + esc(heading) + '</h1>') + (!isHome && !missing ? '<p class="deck">' + esc(entry.description) + '</p>' : '') +
       main + crosslinks + steps + '</main></div><footer><div class="footer-main"><img src="' + asset('icons/c26.svg') +
-      '" width="52" height="52" alt=""><div><p class="footer-edition"><bdi>' + ui('identity') + ' C-26</bdi><span>' + ui('ultimateEdition') + '</span></p><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p>'+ui('creatorRole')+'</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
+      '" width="52" height="52" alt=""><div><p class="footer-edition"><bdi>' + ui('identity') + ' C-26</bdi><span>' + ui('edition6') + '</span></p><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p>'+ui('creatorRole')+'</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
       ui('identity') + ' C-26</bdi></p></div></div><p>' + ui('footer') + ' ' + ui('disclosure') + '</p><nav aria-label="' +
       ui('quick') + '">' + link(creatorEntry,t('creatorLabel')) + link(aboutEntry) + link(e(12)) + link(e(18)) + '<a href="mailto:' + email + '">' + ui('contact') + ' · <bdi>' + email + '</bdi>' +
       '</a><a href="' + repository + '">' + ui('repository') + '</a>' + link(aboutEntry,t('privacy'),'#privacy') + '<a href="#top">' +
@@ -368,6 +374,7 @@ function build(locale, column){
   const removeMarkup = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   const keywords = id => {
     if(orbitRoutes.includes(id)) return orbitKeywords(id,t);
+    if(immersiveRoutes.includes(id))return [t('tourIntro'),t('labIntro6'),t('labIlex6'),t('labVenn6'),t('labSorel6')].join(' ');
     if(profiles[id]) return ['assignment','behaviour','communications','equipment','observation','relationships'].map(field => t(id+'.'+field)).join(' ');
     if(id === 'technology-lab' || id === 'spacecraft') return systems.flatMap(system => ['title','fiction','science'].map(field => t(system+'.'+field))).join(' ');
     if(id === 'the-signal') return [t('signalFiction'), t('signalInstruction'), t('signalText')].join(' ');
@@ -376,7 +383,7 @@ function build(locale, column){
     return article[id] || '';
   };
   const headings = entries.map(entry => ({title:entry.id === 'home' ? title : entry.name,text:entry.description,
-    kind:t(profiles[entry.id] ? 'resultProfile' : ['spacecraft','the-signal','technology-lab',...orbitRoutes].includes(entry.id) ? 'resultExperience' : 'resultArticle'),
+    kind:t(profiles[entry.id] ? 'resultProfile' : ['spacecraft','the-signal','technology-lab',...orbitRoutes,...immersiveRoutes].includes(entry.id) ? 'resultExperience' : 'resultArticle'),
     href:entry.file, keywords:removeMarkup(keywords(entry.id) + ' ' + (notes[entry.id] || ''))}));
   const searchEntries = [
     ...headings,

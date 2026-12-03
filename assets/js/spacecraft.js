@@ -7,6 +7,28 @@
   if(!context) return;
   const controlPanel = document.getElementById('ship-controls');
   const status = document.getElementById('ship-status');
+  const stage=canvas.closest('.ship-assembly');
+  const full=controlPanel.querySelector('[data-ship="fullscreen"]');
+  const mount=document.createComment('ship stage position');
+  stage.before(mount);
+  const modal=document.createElement('dialog');
+  modal.className='tour-modal spacecraft-modal';
+  modal.setAttribute('aria-label',stage.getAttribute('aria-label'));
+  document.body.append(modal);
+  full.addEventListener('click',()=>{
+    if(modal.open){modal.close();return;}
+    modal.append(stage);
+    modal.showModal();
+    document.documentElement.classList.add('tour-open');
+    full.textContent=ui.viewExit6;
+    full.focus();
+  });
+  modal.addEventListener('close',()=>{
+    mount.after(stage);
+    document.documentElement.classList.remove('tour-open');
+    full.textContent=ui.viewFullscreen6;
+    full.focus();
+  });
   const intensity=document.getElementById('ship-intensity');
   const percent=document.getElementById('ship-percent');
   const fmt=new Intl.NumberFormat(document.documentElement.lang,{style:'percent'});
@@ -60,7 +82,12 @@
     context.fillRect(0,0,width,height);
     context.strokeStyle = '#223a50';
     context.lineWidth = 1;
-    for(let i=22;i<width;i+=34){line([[i,15],[i,height-15]]);context.stroke();}
+    for(let i=22;i<width;i+=34){
+      const field=Math.max(0,1-state.alpha)*Math.max(0,1-Math.abs(i-width/2)/270)*13;
+      context.beginPath();context.moveTo(i,15);
+      context.bezierCurveTo(i-field,height*.38,i+field,height*.61,i,height-15);
+      context.stroke();
+    }
     const refraction=Math.max(0,1-state.alpha)*16;
     for(let i=22;i<height;i+=34){
       context.beginPath();
@@ -152,7 +179,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)applyCloak();});
   controlPanel.addEventListener('click',event => {
     const action = event.target.closest('[data-ship]')?.dataset.ship;
-    if(action) act(action);
+    if(action&&action!=='fullscreen') act(action);
   });
   canvas.addEventListener('keydown',event => {
     const action = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down','+':'in','-':'out',Home:'reset'}[event.key];

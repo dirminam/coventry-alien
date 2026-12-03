@@ -10,6 +10,7 @@
   const label=new Intl.NumberFormat(document.documentElement.lang);
   const update=()=>{
    cards.forEach(card=>{card.hidden=card.dataset.stage!==stage.value;});
+   get('stage-progress').value=Number(stage.value);
    get('stage-number').textContent=label.format(stage.value)+' / '+label.format(cards.length);
    stage.setAttribute('aria-valuetext',cards[Number(stage.value)-1].querySelector('h2').textContent);
   };
@@ -26,6 +27,15 @@
    return {card,title,aliases:normalise(url),body:normalise(card.querySelector('p').textContent)};
   });
   assistant.hidden=false;
+  const suggestions=get('assistant-suggestions');
+  for(const i of [1,3,5,9]){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=topics[i].querySelector('summary').textContent.trim();
+    button.addEventListener('click',()=>{get('assistant-query').value=button.textContent;assistant.requestSubmit();});
+    suggestions.append(button);
+  }
+  suggestions.hidden=false;
   assistant.addEventListener('submit',event=>{
    event.preventDefault();
    const input=normalise(get('assistant-query').value);
@@ -43,6 +53,8 @@
  if(selector){
   const cards=[...document.querySelectorAll('[data-scan]')];
   const sliders=['brightness','contrast','imageScale'].map(key=>get('scan-'+key));
+  let x=0,y=0,drag;
+  const clamp=(n,max)=>Math.max(-max,Math.min(max,n));
   function update(){
    cards.forEach(card=>{
     card.hidden=card.dataset.scan!==selector.value;
@@ -50,7 +62,11 @@
      const [light,contrast,scale]=sliders.map(slider=>Number(slider.value)/100);
      const image=card.querySelector('img');
      image.style.filter='brightness('+light+') contrast('+contrast+')';
-     image.style.transform='scale('+scale+')';
+     const frame=image.parentElement;
+     x=clamp(x,frame.clientWidth*(scale-1)/2);
+     y=clamp(y,frame.clientHeight*(scale-1)/2);
+     frame.classList.toggle('inspecting',scale>1);
+     image.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
     }
    });
   }
@@ -59,7 +75,32 @@
    if(card)selector.value=card.dataset.scan;
    update();
   }
-  selector.addEventListener('change',update);
+  function choose(index){
+   selector.selectedIndex=(selector.options.length+index)%selector.options.length;
+   x=y=0;
+   update();
+  }
+  selector.addEventListener('change',()=>choose(selector.selectedIndex));
+  get('scan-previous').addEventListener('click',()=>choose(selector.selectedIndex-1));
+  get('scan-next').addEventListener('click',()=>choose(selector.selectedIndex+1));
+  for(const frame of document.querySelectorAll('.scan-figure>div')){
+   frame.addEventListener('pointerdown',event=>{
+    if(!frame.classList.contains('inspecting'))return;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY};
+    frame.setPointerCapture(event.pointerId);
+   });
+   frame.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId)return;
+    x+=event.clientX-drag.x;y+=event.clientY-drag.y;
+    drag.x=event.clientX;drag.y=event.clientY;update();
+   });
+   frame.addEventListener('lostpointercapture',()=>{drag=undefined;});
+   frame.addEventListener('keydown',event=>{
+    const step={ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,-18],ArrowDown:[0,18]}[event.key];
+    if(!step||!frame.classList.contains('inspecting'))return;
+    event.preventDefault();x+=step[0];y+=step[1];update();
+   });
+  }
   sliders.forEach(slider=>slider.addEventListener('input',update));
   get('scan-reset').addEventListener('click',()=>{sliders.forEach(slider=>slider.value=100);update();});
   addEventListener('hashchange',reveal);

@@ -1,3 +1,5 @@
+import { tourScenes } from './immersive.mjs';
+
 export const orbitRoutes=['mission-control','c-26-intelligence','evidence-scanner','secret-files','mission-map'];
 const records=[1,4,11,13,16,21,23,28,34,38,44];
 const observations=[1,4,9,11,13,18,19];
@@ -20,29 +22,31 @@ export function orbitPage({entry,t,ui,esc,href,link,image,photos,phases,phaseNot
  const links=list=>'<ul class="orbit-links">'+list.map(target=>'<li>'+link(target)+'</li>').join('')+'</ul>';
  const jump=(photo)=>'<a class="action" href="'+archivePath+'#'+photo.id+'">'+ui('viewDetails')+' <bdi>'+photo.id+'</bdi></a>';
  const added=phase=>photos.filter(photo=>photo.phase===phase && photo.number);
- const row=(phase)=>'<article class="stage-record" data-stage="'+phase.id+'"><h2>'+phaseLink(phase.id)+'</h2><p>'+esc(phase.report)+'</p>'+(phaseNotes[phase.id]&&phase.id!==18?'<p>'+esc(phaseNotes[phase.id])+'</p>':'')+links([phase.related])+(added(phase.id).length?'<p>'+added(phase.id).map(jump).join(' ')+'</p>':'')+'</article>';
+ const scenes=new Set(tourScenes.map(([n])=>n));
+ const chapter=phase=>scenes.has(phase.id)?'<p><a class="action" href="'+href('virtual-mission-tour')+'#scene-'+phase.id+'">'+ui('tourStart')+'</a></p>':'';
+ const row=(phase)=>'<article class="stage-record" data-stage="'+phase.id+'"><h2>'+phaseLink(phase.id)+'</h2><p>'+esc(phase.report)+'</p>'+(phaseNotes[phase.id]&&phase.id!==18?'<p>'+esc(phaseNotes[phase.id])+'</p>':'')+links([phase.related])+chapter(phase)+(added(phase.id).length?'<p>'+added(phase.id).map(jump).join(' ')+'</p>':'')+'</article>';
  if(id==='mission-control'){
   return banner('commandIntro')+'<div class="orbit-console"><div class="orbit-metrics">'+[['statVisitors',visitorCount],['statPhotos',photos.length],['statPhases',phases.length],['statLanguage',editionCount]].map(([label,count])=>'<p><strong>'+num.format(count)+'</strong><span>'+ui(label)+'</span></p>').join('')+
-   '</div><div class="tools" id="stage-control" hidden><label>'+ui('sequencePosition')+'<input id="stage-position" type="range" min="1" max="'+phases.length+'" value="1"></label><output id="stage-number" for="stage-position"></output></div><div>'+phases.map(row).join('')+'</div></div><h2>'+ui('navResearch')+'</h2>'+
-   links(['investigation-timeline','mission-map','ilex','venn','sorel','college-research-activities','spacecraft','photographic-archive','technology-lab','the-signal','secret-files','c-26-intelligence']);
+   '</div><div class="tools" id="stage-control" hidden><label>'+ui('sequencePosition')+'<input id="stage-position" type="range" min="1" max="'+phases.length+'" value="1"></label><output id="stage-number" for="stage-position"></output><progress id="stage-progress" max="'+phases.length+'" value="1" aria-label="'+ui('sequencePosition')+'"></progress></div><div>'+phases.map(row).join('')+'</div></div><h2>'+ui('navResearch')+'</h2>'+
+   links(['virtual-mission-tour','investigation-timeline','mission-map','ilex','venn','sorel','college-research-activities','spacecraft','photographic-archive','technology-lab','the-signal','secret-files','c-26-intelligence']);
  }
  if(id==='c-26-intelligence'){
-  return banner('assistantIntro')+'<div class="orbit-console"><form id="assistant-form" hidden><label for="assistant-query">'+ui('askLabel')+'</label><div class="control-row"><input type="search" id="assistant-query" maxlength="200" required autocomplete="off"><button>'+ui('ask')+'</button></div></form><p id="assistant-status" role="status"></p><h2>'+ui('navResearch')+'</h2>'+
+  return banner('assistantIntro')+'<div class="orbit-console"><form id="assistant-form" hidden><label for="assistant-query">'+ui('askLabel')+'</label><div class="control-row"><input type="search" id="assistant-query" maxlength="200" required autocomplete="off"><button>'+ui('ask')+'</button></div></form><p>'+ui('assistantSuggestions6')+'</p><div class="assistant-suggestions" id="assistant-suggestions" hidden></div><p id="assistant-status" role="status"></p><h2>'+ui('navResearch')+'</h2>'+
    '<div class="assistant-topics">'+topics.map(([target,key],i)=>'<details data-topic="'+i+'"><summary>'+link(target).replace(/<[^>]+>/g,'')+'</summary><p>'+ui(key)+'</p><p>'+link(target)+'</p></details>').join('')+[27,32,34,38,42,46].map(n=>photos[n-1]).map(photo=>'<details data-topic="'+photo.id+'"><summary><bdi>'+photo.id+'</bdi> · '+esc(photo.name)+'</summary><p>'+esc(photo.report)+'</p><p>'+jump(photo)+'</p></details>').join('')+'</div></div>';
  }
  if(id==='evidence-scanner'){
   const sliders=[['brightness',50,170,100],['contrast',50,170,100],['imageScale',100,185,100]];
   return banner('scannerIntro')+'<div class="tools" id="scanner-tools" hidden><label>'+ui('photoSearch')+'<select id="scan-select">'+records.map(n=>'<option value="'+n+'">'+esc(photos[n-1].name)+'</option>').join('')+'</select></label>'+
    sliders.map(([key,min,max,value])=>'<label>'+ui(key)+'<input type="range" id="scan-'+key+'" min="'+min+'" max="'+max+'" value="'+value+'"></label>').join('')+
-   '<button id="scan-reset" type="button">'+ui('reset')+'</button></div>'+
+   '<button id="scan-previous" type="button">'+ui('previousPhoto')+'</button><button id="scan-next" type="button">'+ui('nextPhoto')+'</button><button id="scan-reset" type="button">'+ui('reset')+'</button></div>'+
    records.map(n=>{
     const photo=photos[n-1];
-    return '<section class="scan-record" id="scan-'+photo.id+'" data-scan="'+n+'"><h2><bdi>'+photo.id+'</bdi> · '+esc(photo.name)+'</h2><figure class="scan-figure"><div>'+image(photo)+'</div><figcaption>'+ui('edited')+' · '+esc(photo.caption)+'</figcaption></figure><details><summary>'+ui('annotations')+'</summary><p>'+esc(photo.report)+'</p><p>'+phaseLink(photo.phase)+'</p></details><p>'+jump(photo)+'</p></section>';
+    return '<section class="scan-record" id="scan-'+photo.id+'" data-scan="'+n+'"><h2><bdi>'+photo.id+'</bdi> · '+esc(photo.name)+'</h2><figure class="scan-figure"><div tabindex="0" role="group" aria-label="'+ui('scannerRegion6')+'">'+image(photo)+'</div><figcaption>'+ui('edited')+' · '+esc(photo.caption)+'</figcaption></figure><details><summary>'+ui('annotations')+'</summary><p>'+esc(photo.report)+'</p><p>'+phaseLink(photo.phase)+'</p></details><p>'+jump(photo)+'</p></section>';
    }).join('');
  }
  if(id==='secret-files'){
   return banner('filesIntro')+[['the-mysterious-cargo','fileCargo'],['the-secret-message','fileSignal'],['optical-cloaking-technology','fileCloak'],['theories-and-unanswered-questions','fileObjective']].map(([target,key])=>
-   '<section class="record-sheet"><h2>'+link(target)+'</h2><p>'+ui(key)+'</p></section>').join('')+
+   '<details class="record-sheet secret-document"><summary>'+link(target).replace(/<[^>]+>/g,'')+'</summary><p>'+ui(key)+'</p><p>'+link(target)+'</p></details>').join('')+
    '<section class="orbit-console"><h2>'+ui('fileReveal')+'</h2><p>'+ui('filePuzzle')+'</p><p>'+ui('fileHint')+' '+phaseLink(11)+'</p><form id="file-puzzle" hidden><label for="file-answer">'+ui('reference')+'</label><div class="control-row"><input id="file-answer" maxlength="14" dir="ltr" required><button>'+ui('signalCheck')+'</button></div></form><p id="file-status" role="status"></p><details id="file-solution"><summary>'+ui('fileReveal')+'</summary><p><bdi>'+photos[12].id+'</bdi> · '+ui('fileCargo')+'</p>'+jump(photos[12])+'</details></section>';
  }
  if(id==='mission-map'){

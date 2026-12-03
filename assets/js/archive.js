@@ -26,7 +26,7 @@ function applyLanguagePreference() {
   }
 }
 function updateLanguageLinks() {
-  const anchor = /^#(?:phase-\d{2}|C26-\d+|faq-\d+|about-the-creator|privacy|lab-[a-z]+)$/.test(location.hash) ? location.hash : '';
+  const anchor = /^#(?:phase-\d{2}|C26-\d+|faq-\d+|about-the-creator|privacy|lab-[a-z]+|scene-\d+)$/.test(location.hash) ? location.hash : '';
   for(const link of languages) link.hash = anchor;
 }
 languages.forEach(link => link.addEventListener('click', event => {
@@ -92,124 +92,6 @@ if(intro){
   if(!seen&&introSetting.checked&&doc.dataset.theme==='extraterrestrial')play();
 }
 
-const ambient = get('ambient-track');
-const soundButton = get('audio-toggle');
-const soundStatus = get('audio-status');
-const volume = get('audio-volume');
-const playbackKey = 'c26-ambient-playback';
-let session = {position:0,play:false};
-try {
-  const stored=JSON.parse(sessionStorage.getItem(playbackKey));
-  if(stored && Number.isFinite(stored.position) && stored.position>=0) session=stored;
-} catch { /* Fresh tabs start silent. */ }
-volume.value = saved('c26-volume') ?? volume.value;
-ambient.volume=.5;
-const nativeVolume=ambient.volume===.5;
-let audioContext;
-let gain;
-let playing=false;
-let request=0;
-let leaving=false;
-let wantsSound=session.play===true;
-
-function applyVolume(){
-  const amount=Number(volume.value)/100;
-  if(nativeVolume) ambient.volume=amount;
-  ambient.muted=amount===0;
-  if(gain) gain.gain.setTargetAtTime(amount,audioContext.currentTime,.08);
-}
-function syncSound(){
-  soundButton.setAttribute('aria-pressed',String(playing&&(!audioContext||audioContext.state==='running')));
-  soundButton.textContent = ambient.paused ? ui.soundOff : ui.soundOn;
-  soundButton.setAttribute('aria-label',ui.soundLabel+' · '+soundButton.textContent);
-}
-function rememberPlayback(play){
-  session={position:ambient.currentTime || session.position || 0,play};
-  try{sessionStorage.setItem(playbackKey,JSON.stringify(session));}catch{}
-}
-volume.addEventListener('input',()=>{
-  remember('c26-volume',volume.value);
-  applyVolume();
-});
-for(const type of ['playing','pause','waiting','ended']){
-  ambient.addEventListener(type,()=>{
-    playing=type==='playing';
-    if(playing) rememberPlayback(true);
-    if(type==='pause'&&!leaving&&!wantsSound) rememberPlayback(false);
-    syncSound();
-  });
-}
-ambient.addEventListener('error',()=>{
-  wantsSound=false;
-  playing=false;
-  syncSound();
-  soundStatus.textContent=ui.soundUnavailable;
-});
-function loadAmbient(){
-  if(ambient.getAttribute('src'))return;
-  const position=session.position;
-  if(position) ambient.addEventListener('loadedmetadata',()=>{
-    if(Number.isFinite(ambient.duration) && position<ambient.duration) ambient.currentTime=position;
-  },{once:true});
-  ambient.src=ambient.dataset.src;
-}
-async function playAmbient(gesture){
-  const id=++request;
-  wantsSound=true;
-  try {
-    applyVolume();
-    if(!nativeVolume && !audioContext && gesture){
-      const Context=window.AudioContext||window.webkitAudioContext;
-      if(Context){
-        audioContext=new Context();
-        audioContext.addEventListener('statechange',syncSound);
-        const source=audioContext.createMediaElementSource(ambient);
-        gain=audioContext.createGain();
-        gain.gain.value=Number(volume.value)/100;
-        source.connect(gain).connect(audioContext.destination);
-      }
-    }
-    if(!gesture && !nativeVolume && !audioContext) return;
-    const resume=audioContext && audioContext.state!=='running' ? audioContext.resume() : undefined;
-    loadAmbient();
-    await Promise.all([ambient.play(),resume]);
-    if(request===id) soundStatus.textContent='';
-  } catch {
-    if(request!==id) return;
-    wantsSound=false;
-    ambient.pause();
-    playing=false;
-    rememberPlayback(false);
-    syncSound();
-    if(ambient.error){ambient.removeAttribute('src');ambient.load();}
-    if(gesture) soundStatus.textContent=ui.soundUnavailable;
-  }
-}
-soundButton.addEventListener('click',()=>{
-  if(ambient.paused) void playAmbient(true);
-  else {request++;wantsSound=false;ambient.pause();rememberPlayback(false);}
-});
-// Some WebKit builds seek to zero at the loop point but pause the media element.
-function continueLoop(){
-  if(leaving || !wantsSound || !ambient.loop || !ambient.paused) return;
-  if(ambient.ended) ambient.currentTime=0;
-  if(ambient.currentTime<.1) void playAmbient(false);
-}
-ambient.addEventListener('seeked',continueLoop);
-ambient.addEventListener('ended',continueLoop);
-addEventListener('pagehide',()=>{
-  leaving=true;
-  rememberPlayback(!ambient.paused);
-  ambient.pause();
-});
-addEventListener('pageshow',event=>{
-  leaving=false;
-  if(event.persisted && session.play)void playAmbient(false);
-});
-applyVolume();
-syncSound();
-if(session.play)void playAmbient(false);
-
 const menuGroups = [...document.querySelectorAll('.mission-nav details,.header-pop')];
 for(const group of menuGroups) {
   group.addEventListener('toggle',() => {
@@ -246,29 +128,37 @@ if(copy) {
 const mobile = matchMedia('(max-width: 740px), (max-width: 940px) and (max-height: 500px) and (pointer: coarse)');
 const sidebar = get('section-nav');
 const navToggle = get('nav-toggle');
-const settingsMenu=document.querySelector('.settings-pop');
+const drawer = get('mobile-drawer');
+const settingsMenu = document.querySelector('.settings-pop');
 function syncNav(){
   navToggle.hidden = !mobile.matches;
-  const parent=mobile.matches?sidebar:navToggle.parentElement;
-  if(settingsMenu.parentElement!==parent) {
-    settingsMenu.open=false;
-    if(mobile.matches)parent.prepend(settingsMenu);
-    else navToggle.before(settingsMenu);
+  sidebar.hidden = mobile.matches;
+  if(mobile.matches){
+    if(settingsMenu.parentElement!==get('drawer-settings'))get('drawer-settings').prepend(settingsMenu);
+  } else {
+    if(drawer.open)drawer.close();
+    if(settingsMenu.parentElement!==navToggle.parentElement)navToggle.before(settingsMenu);
   }
-  const expanded = navToggle.getAttribute('aria-expanded') === 'true';
-  sidebar.dataset.expanded = String(expanded);
-  sidebar.hidden = mobile.matches && !expanded;
 }
-navToggle.addEventListener('click',() => {
-  navToggle.setAttribute('aria-expanded',String(sidebar.hidden));
-  syncNav();
+navToggle.addEventListener('click',()=>{
+  if(drawer.open){drawer.close();return;}
+  for(const group of drawer.querySelectorAll('#drawer-nav details')) group.open=!!group.querySelector('[aria-current="page"]');
+  drawer.showModal();
+  navToggle.setAttribute('aria-expanded','true');
+  doc.classList.add('drawer-open');
 });
-sidebar.addEventListener('keydown', event => {
-  if(event.key === 'Escape' && mobile.matches) {
-    navToggle.setAttribute('aria-expanded','false');
-    syncNav();
-    navToggle.focus();
+get('drawer-close').addEventListener('click',()=>drawer.close());
+drawer.addEventListener('click',event=>{
+  if(event.target===drawer){
+    const box=drawer.getBoundingClientRect();
+    if(event.clientX<box.left||event.clientX>box.right)drawer.close();
   }
+  if(event.target.closest('#drawer-nav a'))drawer.close();
+});
+drawer.addEventListener('close',()=>{
+  navToggle.setAttribute('aria-expanded','false');
+  doc.classList.remove('drawer-open');
+  if(!navToggle.hidden)navToggle.focus();
 });
 mobile.addEventListener('change',syncNav);
 syncNav();

@@ -9,7 +9,7 @@ const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml',
   '.webp':'image/webp', '.png':'image/png', '.xml':'application/xml', '.txt':'text/plain; charset=utf-8',
-  '.webmanifest':'application/manifest+json', '.woff2':'font/woff2', '.wav':'audio/wav'
+  '.webmanifest':'application/manifest+json', '.woff2':'font/woff2', '.wav':'audio/wav', '.mp3':'audio/mpeg'
 };
 const port = Number(process.env.C26_PORT || 8026);
 export const server = createServer(async (request, response) => {
@@ -25,7 +25,7 @@ export const server = createServer(async (request, response) => {
     if (!pathname.startsWith(mount) || path.relative(root,filename).startsWith('..') || !type) throw new Error('Invalid site path');
     const payload = await readFile(filename);
     const headers = {'Content-Type':type,'Content-Length':payload.length};
-    if (type === 'audio/wav') {
+    if (type.startsWith('audio/')) {
       headers['Accept-Ranges']='bytes';
       if (request.headers.range && request.method === 'GET') {
         const match=/^bytes=(\d*)-(\d*)$/.exec(request.headers.range);

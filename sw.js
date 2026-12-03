@@ -1,9 +1,9 @@
 'use strict';
 
 const cachePrefix = 'c26-pages-';
-const cacheName = cachePrefix + '5.0.1';
+const cacheName = cachePrefix + '6.0.0';
 const scope = new URL(self.registration.scope);
-const shell = ['index.html','assets/css/archive.css','assets/css/experience.css','assets/css/orbit.css','assets/fonts/fonts.css','assets/js/archive.js','assets/icons/favicon.svg','assets/icons/c26.svg'];
+const shell = ['index.html','assets/css/archive.css','assets/css/experience.css','assets/css/orbit.css','assets/css/immersive.css','assets/fonts/fonts.css','assets/js/archive.js','assets/js/music.js','assets/icons/favicon.svg','assets/icons/c26.svg'];
 
 self.addEventListener('install',event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell.map(path => new URL(path,scope)))).then(() => self.skipWaiting()));
@@ -17,7 +17,7 @@ self.addEventListener('fetch',event => {
   const request = event.request;
   const url = new URL(request.url);
   if(request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname) ||
-    url.search || url.pathname.endsWith('/assets/js/spacecraft.js') || url.pathname.includes('/assets/images/full/') || request.headers.has('range')) return;
+    url.search || url.pathname.includes('/assets/audio/') || url.pathname.endsWith('/assets/js/spacecraft.js') || url.pathname.includes('/assets/images/full/') || request.headers.has('range')) return;
   const network = fetch(request);
   event.respondWith(network.catch(async error => {
     const cache = await caches.open(cacheName);

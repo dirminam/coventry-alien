@@ -8,7 +8,7 @@ const { chromium } = require(process.env.C26_PLAYWRIGHT || 'playwright');
 const expectedPhotos = 47;
 const base = process.argv[2] || 'http://127.0.0.1:8126/coventry-alien/';
 const screenshotMode = process.argv[2] ? 'live' : 'local';
-const output = fileURLToPath(new URL('../qa-output/ref2-audio-' + screenshotMode + '/',import.meta.url));
+const output = fileURLToPath(new URL('../qa-output/version-6-' + screenshotMode + '/',import.meta.url));
 await mkdir(output,{recursive:true});
 let server;
 let browser;
@@ -188,8 +188,14 @@ async function testFeatures(code,edition){
   await page.keyboard.press('Enter');
   assert.equal(new URL(page.url()).hash,'#main');
   await page.locator('#nav-toggle').click();
-  await page.locator('#section-nav a').first().focus();
+  const drawer=page.locator('#mobile-drawer');
+  await drawer.waitFor();
+  const firstGroup=drawer.locator('#drawer-nav details').first();
+  if(!await firstGroup.evaluate(node=>node.open))await firstGroup.locator('summary').click();
+  assert.ok(await drawer.locator('#drawer-nav a').first().isVisible(),code);
+  await drawer.locator('#drawer-nav a').first().focus();
   await page.keyboard.press('Escape');
+  await drawer.waitFor({state:'hidden'});
   assert.ok(await page.locator('#section-nav').isHidden(),code);
   assert.equal(await page.evaluate(() => document.activeElement.id),'nav-toggle',code);
   await search(page,edition.query);
@@ -282,7 +288,7 @@ async function testExperience(code,edition){
   const context = page.context();
   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(base).origin});
   await page.goto(locale+'index.html');
-  await page.locator('.settings-pop summary').click();
+  await page.locator('.settings-pop > summary').click();
   await page.locator('#theme-select').selectOption('archive');
   assert.equal(await page.locator('html').getAttribute('data-theme'),'archive',code);
   await page.reload();
@@ -294,26 +300,32 @@ async function testExperience(code,edition){
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('.mission-nav details').first().evaluate(item=>!item.open),code);
   if(code==='en') await page.screenshot({path:output+'en-desktop-archive-theme.png'});
-  await page.locator('.settings-pop summary').click();
+  await page.locator('.settings-pop > summary').click();
   await page.locator('#theme-select').selectOption('dark');
   if(code==='en') await page.screenshot({path:output+'en-desktop-dark-theme.png'});
   await page.locator('#theme-select').selectOption('extraterrestrial');
+  await page.locator('#music-player summary').click();
   const audio = page.locator('#audio-toggle');
   assert.equal(await audio.getAttribute('aria-pressed'),'false',code);
   await audio.click();
   await page.locator('#audio-toggle[aria-pressed="true"]').waitFor();
   const media=page.locator('#ambient-track');
   await page.waitForFunction(()=>document.getElementById('ambient-track').currentTime>.2);
-  assert.ok(await media.evaluate(track=>!track.paused&&track.loop&&track.duration===20),code);
+  assert.ok(await media.evaluate(track=>!track.paused&&track.loop&&track.duration>130),code);
+  await page.locator('#music-mute').click();
+  assert.ok(await media.evaluate(track=>track.muted),code);
+  await page.locator('#music-mute').click();
   await page.locator('#audio-volume').fill('23');
-  assert.equal(await media.evaluate(track=>track.volume),.23,code);
+  await page.waitForFunction(()=>Math.abs(document.getElementById('ambient-track').volume-.23)<.015);
   await media.evaluate(track=>{track.currentTime=track.duration-.25;});
   await page.waitForFunction(()=>{const track=document.getElementById('ambient-track');return track.currentTime>.1&&track.currentTime<1&&!track.paused;});
   assert.equal(await page.locator('#ambient-track').count(),1,code);
+  await page.locator('#music-next').click();
+  await page.waitForFunction(()=>{const a=document.getElementById('ambient-track');return a.currentSrc.endsWith('unknown-frequency.mp3')&&!a.paused&&a.currentTime>.1;});
   await audio.click();
   await page.locator('#audio-toggle[aria-pressed="false"]').waitFor();
-  assert.ok(await media.evaluate(track=>track.paused),code);
-  await page.locator('.settings-pop summary').click();
+  await page.waitForFunction(()=>document.getElementById('ambient-track').paused);
+  await page.locator('.settings-pop > summary').click();
   await page.goto(locale+'pages/spacecraft.html');
   const ship=page.locator('#ship-canvas');
   await ship.waitFor();
@@ -408,6 +420,9 @@ async function testOrbit(code){
   await page.locator('#scan-reset').click();
   assert.equal(await page.locator('#scan-brightness').inputValue(),'100');
   await visit('secret-files');
+  const documentFile=page.locator('.secret-document').first();
+  await documentFile.locator('summary').click();
+  assert.ok(await documentFile.locator('a').isVisible(),code);
   await page.locator('#file-answer').fill('C26-13');
   await page.locator('#file-answer').press('Enter');
   assert.ok(await page.locator('#file-solution').evaluate(node=>node.open),code);
@@ -433,6 +448,66 @@ async function testOrbit(code){
     }
   }
   await page.close();
+}
+async function testImmersive(code,edition){
+  const locale=base+(code==='en'?'':code+'/');
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  monitor(page);
+  await page.goto(locale+'pages/virtual-mission-tour.html');
+  assert.equal(await page.locator('.tour-scene').count(),19,code);
+  await page.locator('#tour-next').click();
+  assert.equal(await page.locator('.tour-scene:visible').getAttribute('id'),'scene-2',code);
+  await page.locator('.tour-hotspot:visible').click();
+  assert.ok(await page.locator('.tour-note:visible').evaluate(note=>note.open),code);
+  await page.locator('#tour-chapter').selectOption('18');
+  assert.equal(await page.locator('.tour-scene:visible').getAttribute('id'),'scene-19',code);
+  await page.locator('#tour-expand').click();
+  assert.ok(await page.locator('.tour-modal[open]').isVisible(),code);
+  if(code==='en'||code==='fa') await page.screenshot({path:output+code+'-tour-mobile.png'});
+  await page.keyboard.press('Escape');
+  await page.locator('.tour-modal').waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'tour-expand',code);
+  await page.goto(locale+'pages/virtual-mission-tour.html');
+  assert.equal(await page.locator('#tour-chapter').inputValue(),'18',code);
+  await page.goto(locale+'pages/visitor-reconstruction.html');
+  const canvas=page.locator('#visitor-canvas');
+  await canvas.waitFor();
+  await page.locator('#visitor-subject').selectOption('venn');
+  assert.equal(await canvas.getAttribute('data-mode'),'venn');
+  await page.locator('[data-model="side"]').click();
+  assert.equal(await canvas.getAttribute('data-angle'),'1.57');
+  await page.locator('[data-model="rear"]').click();
+  assert.equal(await canvas.getAttribute('data-angle'),'3.14');
+  await page.locator('#visitor-compare').check();
+  assert.equal(await canvas.getAttribute('data-mode'),'comparison');
+  const pixel=await canvas.evaluate(node=>{
+    const gl=node.getContext('webgl');
+    const buffer=new Uint8Array(4);
+    gl.readPixels(Math.round(node.width*.5),Math.round(node.height*.78),1,1,gl.RGBA,gl.UNSIGNED_BYTE,buffer);
+    return gl.getError();
+  });
+  assert.equal(pixel,0,code);
+  await page.locator('[data-model="fullscreen"]').click();
+  assert.ok(await page.locator('.visitor-modal[open]').isVisible());
+  if(code==='en'||code==='fa')await page.screenshot({path:output+code+'-viewer-mobile.png'});
+  await page.keyboard.press('Escape');
+  await page.locator('.visitor-modal').waitFor({state:'hidden'});
+  await page.close();
+}
+async function testSoundOwnership(){
+  const context=await browser.newContext({reducedMotion:'reduce'});
+  const pages=[await context.newPage(),await context.newPage()];
+  for(const page of pages){
+    monitor(page);
+    await page.goto(base+'index.html');
+    await page.locator('.settings-pop > summary').click();
+    await page.locator('#music-player summary').click();
+    await page.locator('#audio-toggle').click();
+    await page.waitForFunction(()=>document.querySelector('audio').currentTime>.15);
+  }
+  await pages[0].waitForFunction(()=>document.querySelector('audio').paused);
+  assert.ok(await pages[1].locator('audio').evaluate(audio=>!audio.paused));
+  await context.close();
 }
 async function testLandscape(){
   const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
@@ -478,7 +553,7 @@ async function testOfflineAndFallback(){
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.waitForFunction(()=>navigator.serviceWorker.controller);
   const record=base+'fa/pages/ilex.html';
-  assert.ok(await page.evaluate(async()=> (await caches.keys()).includes('c26-pages-5.0.1')));
+  assert.ok(await page.evaluate(async()=> (await caches.keys()).includes('c26-pages-6.0.0')));
   await page.goto(record);
   await page.waitForFunction(async url=>!!await caches.match(url),record);
   await page.context().setOffline(true);
@@ -490,6 +565,8 @@ async function testOfflineAndFallback(){
   await staticPage.goto(base+'pages/spacecraft.html');
   assert.ok(await staticPage.locator('#ship-fallback').isVisible());
   assert.ok(await staticPage.locator('#ship-canvas').isHidden());
+  await staticPage.goto(base+'pages/visitor-reconstruction.html');
+  assert.ok(await staticPage.locator('#visitor-fallback').isVisible());
   await staticPage.goto(base+'pages/the-signal.html');
   await staticPage.locator('#signal-solution summary').click();
   assert.ok(await staticPage.locator('#signal-plaintext').isVisible());
@@ -503,9 +580,9 @@ try {
   }
   const sitemap = await (await fetch(base+'sitemap.xml')).text();
   const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>asLocal(match[1]));
-  assert.equal(routes.length,155);
+  assert.equal(routes.length,165);
   assert.equal(routes.length,new Set(routes).size);
-  assert.equal((sitemap.match(/<xhtml:link /g)||[]).length,155*6);
+  assert.equal((sitemap.match(/<xhtml:link /g)||[]).length,165*6);
   browser = await chromium.launch({executablePath:process.env.C26_BROWSER || undefined});
   if(process.env.C26_QUICK_QA){
     for(const [code,edition] of Object.entries(editions)){
@@ -513,6 +590,7 @@ try {
       await testFeatures(code,edition);
       await testExperience(code,edition);
       await testOrbit(code);
+      await testImmersive(code,edition);
       console.log('Feature checks passed: '+code);
     }
     assert.deepEqual(fail,[]);
@@ -536,6 +614,7 @@ try {
   for(const prefix of archiveSizes) for(const filename of fullPhotoFiles) files.add(base+'assets/images/'+prefix+filename);
   for(const code of Object.keys(editions)) files.add(code==='en' ? base+'assets/js/search-index.js' : base+code+'/search-index.js');
   files.add(base+'sw.js');
+  for(const track of ['beyond-the-signal','unknown-frequency','return-to-the-stars'])files.add(base+'assets/audio/'+track+'.mp3');
   files.add(base+'assets/images/c26-arrival-900.webp');
   files.add(base+'assets/images/c26-arrival-540.webp');
   files.add(base+'assets/icons/mobile-512.png');
@@ -551,8 +630,10 @@ try {
     await testFeatures(code,edition);
     await testExperience(code,edition);
     await testOrbit(code);
+      await testImmersive(code,edition);
   }
   const landscapeChecks=await testLandscape();
+  await testSoundOwnership();
   await testComparison();
   await testOfflineAndFallback();
   assert.deepEqual(fail,[]);

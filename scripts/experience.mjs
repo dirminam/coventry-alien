@@ -51,7 +51,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
       ['statVisitors',Object.keys(profiles).length,'the-three-visitors'],
       ['statLanguage',editionCount,null]
     ];
-    return '<section class="mission-hero"><div class="mission-lede"><p class="hero-edition">'+ui('ultimateEdition')+'</p><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
+    return '<section class="mission-hero"><div class="mission-lede"><p class="hero-edition">'+ui('edition6')+'</p><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
       ui('title') + '</h1><p class="mission-tagline">' + ui('heroLine') + '</p><div class="mission-actions">' +
       '<a class="action primary" href="' + href('investigation-timeline') + '">' + ui('openChronology') + '</a><a class="action" href="' +
       href('photographic-archive') + '">' + ui('openPhotos') + '</a></div></div>' + figure(1,true,heroImageSizes) +
@@ -68,7 +68,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
       ui('home'+period) + ' ' + phaseLink(id) + '</p></li>').join('') +
       '</ul></section><section><h2>' + ui('techPreview') + '</h2>' + diagram('drive',t('drive.title')) + '<p>' + ui('spaceFiction') +
       '</p>' + pageLinks(['spacecraft','optical-cloaking-technology','technology-lab']) + '</section></div><section class="mission-section"><h2>' +
-      ui('latestAdditions') + '</h2>' + pageLinks(['mission-control','the-signal','c-26-intelligence','evidence-scanner','secret-files','mission-map','about-the-creator','behind-the-investigation']) + '</section>' + table();
+      ui('latestAdditions') + '</h2>' + pageLinks(['virtual-mission-tour','visitor-reconstruction','mission-control','the-signal','c-26-intelligence','evidence-scanner','secret-files','mission-map','about-the-creator','behind-the-investigation']) + '</section>' + table();
   }
   if(profiles[id]){
     const profile = profiles[id];
@@ -78,7 +78,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
       ' · <bdi>' + profile.code + '</bdi></figcaption></figure><dl class="dossier">' +
       fields.map(field => '<div><dt>' + ui(field) + '</dt><dd>' + ui(id+'.'+field) + '</dd></div>').join('') +
       '<div><dt>'+ui('v4Bio')+'</dt><dd>'+ui('v4Body')+'</dd></div></dl></section><section><h2>' + ui('associated') + '</h2><ul class="profile-phases">' + profile.phases.map(value => '<li>' + phaseLink(value) + '</li>').join('') +
-      '</ul>' + strip(profile.photos.concat(photoExpansion.filter(photo=>photo.crew.includes(id)).slice(-3).map(photo=>photo.number))) + '</section>';
+      '</ul><p>' + link('visitor-reconstruction') + '</p>' + strip(profile.photos.concat(photoExpansion.filter(photo=>photo.crew.includes(id)).slice(-3).map(photo=>photo.number))) + '</section>';
   }
   if(id === 'spacecraft'){
     const button = (action,label,pressed=false) => '<button type="button" data-ship="' + action + '"' + (pressed ? ' aria-pressed="false"' : '') +
@@ -86,7 +86,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
     return '<p>' + ui('spaceFiction') + '</p><section class="ship-assembly" aria-label="' + ui('spaceCanvas') +
       '"><div id="ship-controls" class="ship-controls" hidden><p id="ship-instructions">' +
       ui('spaceInstructions') + '</p><div class="control-row">' + button('left','turnLeft') + button('right','turnRight') +
-      button('in','zoomIn') + button('out','zoomOut') + button('cloak','toggleCloak',true) + button('cargo','toggleCargo',true) + button('reset','resetModel') +
+      button('in','zoomIn') + button('out','zoomOut') + button('cloak','toggleCloak',true) + button('cargo','toggleCargo',true) + button('reset','resetModel') + button('fullscreen','viewFullscreen6') +
       '</div><div id="cloak-simulator"><label>'+ui('cloakIntensity')+' <input type="range" id="ship-intensity" min="0" max="100" value="0"> <output id="ship-percent" for="ship-intensity">0%</output></label></div><p id="ship-status" role="status"></p></div><figure class="ship-stage"><img id="ship-fallback" src="' + asset('icons/spacecraft-cutaway.svg') +
       '" width="720" height="400" alt="' + ui('spaceStill') + '"><canvas id="ship-canvas" hidden width="720" height="400" tabindex="0" aria-label="' +
       ui('spaceCanvas') + '" aria-describedby="ship-instructions"></canvas></figure><p>'+ui('cloakScience4')+'</p><nav aria-label="'+ui('modelHotspots')+'" class="control-row">'+
@@ -100,7 +100,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
   if(id === 'technology-lab'){
     return '<p>' + ui('labInstruction') + '</p><div id="lab-controls" class="tools" hidden><label>' + ui('labSystem') + '<select id="lab-system">' +
       systems.map(system => '<option value="' + system + '">' + ui(system+'.title') + '</option>').join('') +
-      '</select></label><label>' + ui('labLevel') + '<input id="lab-level" type="range" min="0" max="100" value="56"></label></div>' +
+      '</select></label><label>' + ui('labLevel') + '<input id="lab-level" type="range" min="0" max="100" value="56"><output id="lab-percent" for="lab-level">56%</output></label></div>' +
       '<div class="lab-register">' + systems.map(system => '<article class="lab-system" id="lab-'+system+'" data-lab="'+system+'"><h2>' +
       ui(system+'.title') + '</h2>' + diagram(system,t(system+'.title')) + '<div><h3>' + ui('fictionLabel') + '</h3><p>' +
       ui(system+'.fiction') + '</p><h3>' + ui('scienceLabel') + '</h3><p>' + ui(system+'.science') + '</p></div></article>').join('') +
@@ -115,7 +115,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
       '</h2><p>' + ui('signalInstruction') + '</p><div class="glyph-run" id="signal-glyphs">' + sample.split(' ').map(word =>
       '<span class="glyph-word">' + [...word].map(letter => letters.includes(letter) ? glyph(letter,glyphID(letter)) : '<span>' + esc(letter) + '</span>').join('') + '</span>').join(' ') +
       '</div><details class="signal-key"><summary>' + ui('signalKey') + '</summary><ul>' + union.map(char => '<li data-letter="' + esc(char) + '">' +
-      glyph(char,'') + '<bdi>' + esc(char) + '</bdi><small dir="ltr">' + glyphID(char) + '</small></li>').join('') +
+      '<button type="button" data-insert="'+glyphID(char)+'">'+glyph(char,'') + '<bdi>' + esc(char) + '</bdi><small dir="ltr">' + glyphID(char) + '</small></button></li>').join('') +
       '</ul></details><form id="signal-quiz" class="control-row" hidden><label>' + ui('signalAnswer') + '<input id="signal-answer" maxlength="36" autocomplete="off" required></label>' +
       '<button type="submit">' + ui('signalCheck') + '</button></form><p id="signal-status" role="status"></p><details id="signal-solution"><summary>' +
       ui('signalReveal') + '</summary><blockquote id="signal-plaintext">' + ui('signalText') +

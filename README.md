@@ -1,4 +1,4 @@
-# Project C-26 · Version 5.0 — Ultimate Edition
+# Project C-26 · Version 6.0 — Immersive Experience
 
 **The Coventry College Alien Mystery** is an independent educational fiction archive created and founded by Nima Dirmina. It follows an imagined visit by three extraterrestrial researchers on Wednesday, 2 December 2026. Its photographs are AI-assisted reconstructions made from supplied location photographs. The project has no affiliation with Coventry College.
 
@@ -27,7 +27,7 @@ Run `node scripts/serve.mjs` from the repository root with Node.js 20 or newer. 
 
 ## Ultimate Edition
 
-Version 5.0 keeps the 155 pages, five language editions, three themes and 47 approved photo records. It refines the existing interface and tools, including the left-to-right and right-to-left layouts, metallic insignia and ND monogram, responsive arrival photograph, compact disclosure, persistent controls and case typography.
+Version 6.0 serves 165 indexable pages, five language editions, three themes and 47 approved photo records. It refines the existing interface and tools, including the left-to-right and right-to-left layouts, metallic insignia and ND monogram, responsive arrival photograph, compact disclosure, persistent controls and case typography.
 
 The existing palette and component layers are in `assets/css/archive.css`, `experience.css` and `orbit.css`. The latter holds the shared Ultimate Edition treatments. The builder keeps the five localised release labels, disclosure and creator history in `content/orbit.psv`.
 
@@ -35,9 +35,18 @@ The arrival image adds 540- and 900-pixel WebP candidates made from the approved
 
 The intro returns keyboard focus to a visible control. Background visual motion pauses when the document is hidden. The spacecraft renders on demand and keeps its cloak intensity when the motion preference changes.
 
+## Immersive features
+
+- **Mission soundtrack.** The original stereo cues are *Beyond the Signal* (2:24), *Unknown Frequency* (2:00), and *Return to the Stars* (2:00). Nima Dirmina's project supplies the creative direction. The rendered cues are original procedural audio produced for Project C-26. Run `python scripts/prepare_soundtrack.py <ffmpeg executable>` with FFmpeg and libmp3lame to reproduce the MP3s. The prior short WAV remains a compatibility fallback. Media loads on activation, with cached byte ranges managed by the browser and host. One player controls each document, with cross-tab arbitration where BroadcastChannel is supported. Full document navigation can cause a short gap while media buffers.
+- **Visitor reconstruction.** The lab uses original parametric WebGL meshes based on the archive's neutral grey figures, with individual scalp, brow, hand and height parameters. These differences are artistic interpretations because the edited photographs do not establish fixed biometrics. The viewer draws textured-looking details procedurally in the shader, uses lightweight lighting and suspends its idle updates offscreen. Existing dossier drawings remain the static fallback. The meshes are stylised and do not use scanned skin, rigging or photogrammetry.
+- **Virtual Mission Tour.** The 19 scenes use existing photo IDs and timeline phases. Edit the order and selected records in `scripts/immersive.mjs`. Every scene uses the case chronology and links to its phase and archive record. The tour uses flat photography and a local chapter bookmark. The archived phase 3 outline illustrates the approach to cloaking, since the archive has no image of fully invisible craft.
+- **Navigation.** The mobile drawer uses the same generated groups and routes as desktop navigation. It supports Escape, backdrop dismissal, automatic destination closure and focus return. Mobile Settings contains language-independent preference controls and the same soundtrack player as desktop Settings.
+
+Add translations for new controls in `content/immersive.psv`. Localised titles and summaries for the two new routes are in `content/immersive-pages.psv`. The site still uses the 47 approved archive photographs, with their stable IDs and untouched published bytes.
+
 ## Design system and research tools
 
-The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The settings menu also controls a short optional introduction and the audio volume. The theme selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Open Settings and choose **Play ambient music** for the original, 20-second looping WAV. New sessions start silent. A tab remembers volume and the playback position, and resumes across page navigation when the browser grants playback. When automatic continuation is blocked, choose Play again. Browser-controlled hardware volume remains available on mobile. The six font families are self-hosted as script subsets with their OFL licences in `assets/fonts/`.
+The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The settings menu also controls a short optional introduction and the audio volume. The theme selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Open **Settings → Mission soundtrack** to play, pause, switch cues, seek or mute. New sessions start silent. The browser keeps track, position and playback intent for the current tab and keeps volume and mute across sessions. If a browser blocks continuation on a new page, Play resumes from the saved position. The six font families are self-hosted as script subsets with their OFL licences in `assets/fonts/`.
 
 The SVG emblem, light and monochrome variants, primary wordmark, visitor diagrams and ND monogram live in `assets/icons/`. The mobile icons and social artwork can be regenerated with `python scripts/prepare_artwork.py --artwork-only --social-fonts C:/Windows/Fonts`.
 
@@ -99,11 +108,11 @@ The service worker registers after a home page loads. It requests the network fi
 
 Publish the root of `main` under GitHub repository **Settings → Pages → Deploy from a branch**. The committed `.nojekyll` enables direct static publishing. After pushing, check the live home page, archive, high-resolution assets and a missing URL. The project mount is `/coventry-alien/`, also used by the custom 404 at arbitrary URL depths.
 
-Run `node scripts/check-browser.mjs` for the browser suite. Set `C26_BREAKPOINT_MATRIX=1` to check every page between 320 and 1920 CSS pixels at eight specified widths. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/ref2-audio-local/` or `qa-output/ref2-audio-live/`.
+Run `node scripts/check-browser.mjs` for the browser suite. Set `C26_BREAKPOINT_MATRIX=1` to check every page between 320 and 1920 CSS pixels at eight specified widths. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-6-local/` or `qa-output/version-6-live/`.
 
 ## Search Console and analytics
 
-In your Google account, add the URL-prefix property `https://dirminam.github.io/coventry-alien/` in [Search Console](https://search.google.com/search-console/). Choose HTML file verification, download the verification file and commit it unchanged at the repository root. After Pages serves it, select **Verify** and submit `sitemap.xml` in the Sitemaps tool. Keep the verification file deployed. [Google’s ownership verification instructions](https://support.google.com/webmasters/answer/9008080?hl=en)
+In your Google account, add the URL-prefix property `https://dirminam.github.io/coventry-alien/` in [Search Console](https://search.google.com/search-console/). Choose HTML file verification, download the verification file and commit it unchanged at the repository root. After Pages serves it, select **Verify** and submit `sitemap.xml` in the Sitemaps tool. Keep the verification file deployed. In **URL Inspection**, enter the canonical homepage URL and use **Request indexing** if the URL is eligible. Repeat for important pages such as the archive, tour and visitor lab. Search Console ownership, indexing and search placement are separate checks. [Google’s ownership verification instructions](https://support.google.com/webmasters/answer/9008080?hl=en)
 
 Analytics are disabled. The [Cloudflare Web Analytics documentation](https://developers.cloudflare.com/web-analytics/about/) describes a free privacy-oriented browser beacon that could be evaluated with the owner’s approval. It requires an account and a third-party request. Search Console can provide search appearance metrics after ownership verification without a site analytics beacon. No account or tracking was added.
 

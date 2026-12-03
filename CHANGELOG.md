@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 6.0 — Immersive Experience
+
+- Added a local three-track original soundtrack and a player with fade, seek, mute, looping, saved position and cross-tab ownership.
+- Replaced the expanded mobile list with a grouped modal drawer. Preserved the desktop navigation and existing routes.
+- Added an interactive WebGL visitor reconstruction and a 19-scene virtual mission tour in all five languages.
+- Linked the tour to the mission map and phase console, added region inspection to the Evidence Scanner and improved the spacecraft full-screen mode and cloaking field.
+- Added assistant suggestions, clickable decoder symbols and a live simulation-intensity label. Updated search, sitemap, multilingual metadata and the service worker cache.
+- Preserved the 47 archive photographs, source files, existing themes and creator details.
+
 ## Version 5.0 — Archive expansion and music repair
 
 - Added 26 unique archive photographs from the 27-file second batch, bringing the total to 47.
