@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.C26_PLAYWRIGHT || 'playwright');
+const expectedPhotos = 47;
 const base = process.argv[2] || 'http://127.0.0.1:8126/coventry-alien/';
 const screenshotMode = process.argv[2] ? 'live' : 'local';
-const output = fileURLToPath(new URL('../qa-output/version-5-' + screenshotMode + '/',import.meta.url));
+const output = fileURLToPath(new URL('../qa-output/ref2-audio-' + screenshotMode + '/',import.meta.url));
 await mkdir(output,{recursive:true});
 let server;
 let browser;
@@ -163,7 +164,7 @@ async function inspect(page,url,label){
   }
   if(relative.endsWith('photographic-archive.html')){
     const count = await page.locator('.archive-item').count();
-    assert.equal(count,21,url);
+    assert.equal(count,expectedPhotos,url);
     if(code === 'en') await page.locator('.archive-item img').evaluateAll(async images => {
       images.forEach(image => { image.loading = 'eager'; });
       await Promise.all(images.map(image => image.decode()));
@@ -205,13 +206,16 @@ async function testFeatures(code,edition){
   await search(page,'xyzzy999');
   assert.equal(await page.locator('#search-results li').count(),0,code);
   await page.locator('#close-search').click();
+  await search(page,'C26-47');
+  assert.ok(await page.locator('#search-results a[href$="#C26-47"]').count(),code);
+  await page.locator('#close-search').click();
   await search(page,'C26-17');
   assert.ok(await page.locator('#search-results mark').count(),code);
   await page.locator('#search-results a[href$="#C26-17"]').first().click();
   assert.ok(page.url().endsWith('/photographic-archive.html#C26-17'),code);
   await page.locator('#category').selectOption('Spacecraft');
-  assert.equal(await page.locator('.archive-item:visible').count(),5,code);
-  assert.deepEqual(numbers(await page.locator('#photo-count').textContent()),[5],code);
+  assert.equal(await page.locator('.archive-item:visible').count(),10,code);
+  assert.deepEqual(numbers(await page.locator('#photo-count').textContent()),[10],code);
   await page.locator('#photo-order').selectOption('desc');
   await page.locator('#photo-view').selectOption('index');
   assert.equal(await page.locator('#archive-grid').getAttribute('data-view'),'index',code);
@@ -221,9 +225,9 @@ async function testFeatures(code,edition){
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#lightbox').isVisible(),code);
   await page.keyboard.press(edition.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
-  assert.deepEqual(numbers(await page.locator('#photo-position').textContent()),[2,5],code);
+  assert.deepEqual(numbers(await page.locator('#photo-position').textContent()),[2,10],code);
   await page.locator('#previous-photo').click();
-  assert.deepEqual(numbers(await page.locator('#photo-position').textContent()),[1,5],code);
+  assert.deepEqual(numbers(await page.locator('#photo-position').textContent()),[1,10],code);
   assert.ok(await page.locator('#image-stage img').evaluate(image => image.decode().then(() => image.naturalWidth >= 1086)),code);
   await page.locator('#zoom').click();
   assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'),'true',code);
@@ -298,8 +302,17 @@ async function testExperience(code,edition){
   assert.equal(await audio.getAttribute('aria-pressed'),'false',code);
   await audio.click();
   await page.locator('#audio-toggle[aria-pressed="true"]').waitFor();
+  const media=page.locator('#ambient-track');
+  await page.waitForFunction(()=>document.getElementById('ambient-track').currentTime>.2);
+  assert.ok(await media.evaluate(track=>!track.paused&&track.loop&&track.duration===20),code);
+  await page.locator('#audio-volume').fill('23');
+  assert.equal(await media.evaluate(track=>track.volume),.23,code);
+  await media.evaluate(track=>{track.currentTime=track.duration-.25;});
+  await page.waitForFunction(()=>{const track=document.getElementById('ambient-track');return track.currentTime>.1&&track.currentTime<1&&!track.paused;});
+  assert.equal(await page.locator('#ambient-track').count(),1,code);
   await audio.click();
   await page.locator('#audio-toggle[aria-pressed="false"]').waitFor();
+  assert.ok(await media.evaluate(track=>track.paused),code);
   await page.locator('.settings-pop summary').click();
   await page.goto(locale+'pages/spacecraft.html');
   const ship=page.locator('#ship-canvas');
@@ -371,6 +384,8 @@ async function testOrbit(code){
   monitor(page);
   const visit=slug=>page.goto(locale+'pages/'+slug+'.html');
   await visit('mission-control');
+  await page.locator('#stage-position').fill('18');
+  assert.ok(await page.locator('[data-stage="18"] a[href$="#C26-34"]').isVisible(),code);
   await page.locator('#stage-position').fill('20');
   assert.equal(await page.locator('[data-stage]:visible').getAttribute('data-stage'),'20',code);
   await visit('c-26-intelligence');
@@ -380,7 +395,14 @@ async function testOrbit(code){
   await page.locator('#assistant-query').fill('xyzzy999');
   await page.locator('#assistant-query').press('Enter');
   assert.equal(await page.locator('#assistant-status a').count(),0,code);
+  await page.locator('#assistant-query').fill('C26-34');
+  await page.locator('#assistant-query').press('Enter');
+  assert.ok(await page.locator('#assistant-status a[href$="#C26-34"]').isVisible(),code);
+  await page.goto(locale+'pages/investigation-timeline.html#phase-18');
+  assert.ok(await page.locator('#phase-18 a[href$="#C26-34"]').isVisible(),code);
   await visit('evidence-scanner');
+  await page.locator('#scan-select').selectOption('34');
+  assert.ok(await page.locator('#scan-C26-34').isVisible(),code);
   await page.locator('#scan-brightness').fill('125');
   assert.match(await page.locator('[data-scan]:visible img').getAttribute('style'),/1.25/);
   await page.locator('#scan-reset').click();
@@ -456,7 +478,7 @@ async function testOfflineAndFallback(){
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await page.waitForFunction(()=>navigator.serviceWorker.controller);
   const record=base+'fa/pages/ilex.html';
-  assert.ok(await page.evaluate(async()=> (await caches.keys()).includes('c26-pages-5.0.0')));
+  assert.ok(await page.evaluate(async()=> (await caches.keys()).includes('c26-pages-5.0.1')));
   await page.goto(record);
   await page.waitForFunction(async url=>!!await caches.match(url),record);
   await page.context().setOffline(true);
@@ -510,7 +532,7 @@ try {
   const archiveSizes = ['full/','','thumbs/'];
   const englishArchive = await (await fetch(base+'pages/photographic-archive.html')).text();
   const fullPhotoFiles = [...englishArchive.matchAll(/href="\.\.\/assets\/images\/full\/([^"]+)"/g)].map(match=>match[1]);
-  assert.equal(fullPhotoFiles.length,21);
+  assert.equal(fullPhotoFiles.length,expectedPhotos);
   for(const prefix of archiveSizes) for(const filename of fullPhotoFiles) files.add(base+'assets/images/'+prefix+filename);
   for(const code of Object.keys(editions)) files.add(code==='en' ? base+'assets/js/search-index.js' : base+code+'/search-index.js');
   files.add(base+'sw.js');

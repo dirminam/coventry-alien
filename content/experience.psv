@@ -16,9 +16,9 @@ themeArchive|Archive|آرشیو روشن|الأرشيف|Архив|Arhivă
 themeDark|Dark|تیره|داكن|Тёмная|Întunecată
 themeExtraterrestrial|Extraterrestrial|فضای دوردست|الفضاء العميق|Космическая|Spațială
 soundLabel|Ambient sound|صدای محیط|الصوت المحيطي|Фоновый звук|Sunet ambiental
-soundOff|Sound off|صدا خاموش|الصوت متوقف|Звук выключен|Sunet oprit
-soundOn|Sound on|صدا روشن|الصوت يعمل|Звук включён|Sunet pornit
-soundUnavailable|Ambient sound is unavailable.|صدای محیط در دسترس نیست.|الصوت المحيطي غير متاح.|Фоновый звук недоступен.|Sunetul ambiental nu este disponibil.
+soundOff|Play ambient music|پخش موسیقی محیطی|تشغيل الموسيقى المحيطية|Включить фоновую музыку|Redă muzica ambientală
+soundOn|Pause ambient music|توقف موقت موسیقی محیطی|إيقاف الموسيقى المحيطية مؤقتاً|Приостановить фоновую музыку|Pune muzica ambientală pe pauză
+soundUnavailable|The ambient music could not start.|پخش موسیقی محیطی آغاز نشد.|تعذّر تشغيل الموسيقى المحيطية.|Не удалось запустить фоновую музыку.|Muzica ambientală nu a putut porni.
 navOverview|Overview|نمای کلی|نظرة عامة|Обзор|Prezentare
 navInvestigation|Investigation|تحقیق|التحقيق|Расследование|Investigație
 navVisitors|The Visitors|بازدیدکنندگان|الزوار|Гости|Vizitatorii

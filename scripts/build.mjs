@@ -46,6 +46,19 @@ const related = [[7,12,18],[2,16,12],[3,6,13],[4,8,11],[3,9,16],[6,10,11],[2,10,
   [7,30,27],[26,23,29],[12,18,7],[10,11,27],[7,26,12]];
 const sourcePhases = rows('phases.tsv');
 const sourcePhotos = rows('photos.tsv');
+const photoExpansion = read('content/ref2.psv').split(/^@/m).filter(Boolean).map((block,index) => {
+  const [header,...lines] = block.trim().split(/\r?\n/);
+  const [source,phase,file,category,location,crew,topics] = header.split('|');
+  const translations = lines.map(line => line.split('|'));
+  matrix(translations,3,'Expansion '+file);
+  if(translations.length !== locales.length) throw Error('Incomplete photo expansion: '+file);
+  if(!source || !sourcePhases[Number(phase)-1] || !/^[a-z0-9-]+$/.test(file) ||
+    !sourcePhotos.some(row=>row[5]===category)) throw Error('Invalid photo metadata: '+file);
+  return {number:sourcePhotos.length+index+1,phase:Number(phase),file,category,location,
+    crew:crew.split(','),topics:topics.split(','),translations};
+});
+const sourcePhaseNotes = rows('ref2-notes.psv');
+matrix(sourcePhaseNotes,1+locales.length,'Expanded timeline notes');
 const labels = ['interface.psv','experience.psv','dossiers.psv','technology.psv','orbit.psv'].flatMap(rows);
 const pageSummaries = ['page-text.psv','orbit-pages.psv'].flatMap(rows);
 const faqTexts = rows('faq.psv');
@@ -65,6 +78,12 @@ matrix(labels,1+locales.length,'Interface');
 matrix(pageSummaries,1+locales.length*2,'Page copy');
 matrix(faqTexts,locales.length*2,'FAQ');
 matrix(fieldNotes,1+locales.length,'Field notes');
+const validatedExpansion = JSON.parse(read('content/ref2-sources.json'));
+if(validatedExpansion.length!==photoExpansion.length ||
+    !photoExpansion.every((item,i)=>validatedExpansion[i].slug===item.file &&
+      item.crew.every(key=>profiles[key]) && item.topics.every(key=>byId[key]))) {
+  throw Error('The reviewed photo expansion manifest does not match the release');
+}
 if(pageSummaries.length !== definitions.length) throw Error('Page copies do not match the route list');
 if(new Set(labels.map(row => row[0])).size !== labels.length) throw Error('Duplicate interface key');
 function bodyCopy(locale){
@@ -118,6 +137,7 @@ function build(locale, column){
     }
     return {id,name,time,period,related:slug(related),report};
   });
+  const phaseNotes = Object.fromEntries(sourcePhaseNotes.map(row=>[row[0],row[column+1]]));
   const photos = sourcePhotos.map(([source,phase,file,name,location,category,alt,caption,report,before,beforeAlt],i) => {
     const id = 'C26-' + pad(i+1);
     if(column){
@@ -129,6 +149,15 @@ function build(locale, column){
     const dimensions = wide ? [800,600,1448,1086] : [570,760,1086,1448];
     return {id,phase:Number(phase),file,name,location,category,alt,caption,report,before,beforeAlt,dimensions};
   });
+  for(const item of photoExpansion){
+    const [name,caption,report] = item.translations[column];
+    photos.push({...item,id:'C26-'+pad(item.number), name, caption, report,
+      alt:name+' · '+t('ref2.'+item.location), location:t('ref2.'+item.location), dimensions:[800,600,1448,1086]});
+  }
+  // Archive IDs stay fixed, while the order within a phase can follow the story.
+  const ordering = new Map([33,30,43,32,47,18,42,44,25,21].map((id,i)=>[id,i+1]));
+  const position = photo => ordering.get(Number(photo.id.slice(4))) ?? Number(photo.id.slice(4))+100;
+  const chronologicalPhotos = [...photos].sort((a,b)=>a.phase-b.phase || position(a)-position(b));
   const faq = faqTexts.map(row => [row[column*2],row[column*2+1]]);
   const notes = Object.fromEntries(fieldNotes.map(row => [row[0],row[column+1]]));
   const title = t('title');
@@ -192,14 +221,14 @@ function build(locale, column){
       '</label><label>' + ui('sort') + controls('photo-order',[['asc',t('earliest')],['desc',t('latest')]]) +
       '</label><label>' + ui('photoView') + controls('photo-view',[['grid',t('photoGrid')],['index',t('photoIndex')]]) +
       '</label><button type="button" id="clear-archive">' + ui('reset') + '</button></div><p id="photo-count" class="result-count" role="status"></p><p id="photo-empty" hidden>' + ui('emptyArchive') +
-      '</p><div class="archive-grid" id="archive-grid">' + photos.map(photo => {
+      '</p><div class="archive-grid" id="archive-grid">' + chronologicalPhotos.map(photo => {
         const phase = phases[photo.phase-1];
         return '<article id="' + photo.id + '" class="archive-item" data-category="' + photo.category + '" data-phase="' + photo.phase + '"><a class="enlarge" href="' + imagePath(photo,true) + '" aria-label="' +
           ui('enlarge') + ' · ' + esc(photo.name) + '">' + image(photo) + '</a><p class="record-label">' + bdi(photo.id) + ' · ' + esc(label('cat',photo.category)) +
           ' · ' + ui('editedShort') + '</p><h2>' + esc(photo.name) + '</h2><p class="location"><a href="' + route(timelineEntry) + phaseAnchor(phase) + '">' +
           ui('phase') + ' ' + num.format(phase.id) + ' · ' + esc(phase.name) + '</a><br>' + esc(photo.location) + '</p><p>' + esc(photo.caption) +
           '</p><details><summary>' + ui('photoReport') + '</summary><p>' + esc(photo.report) + '</p><p>' +
-          link(entries[indexFor[phase.related]]) + '</p></details>' + comparison(photo) + '</article>';
+          [...new Set([phase.related,...(photo.topics||[]),...(photo.crew||[])])].map(id=>link(entries[indexFor[id]])).join(' · ') + '</p></details>' + comparison(photo) + '</article>';
       }).join('\n') + '</div><dialog id="lightbox" aria-labelledby="lightbox-title"><div class="light-tools"><strong id="lightbox-title"></strong><button type="button" id="close-view" autofocus>' +
       ui('close') + '</button></div><div class="image-stage" id="image-stage" tabindex="0" aria-label="' + ui('imageStage') + '"></div><div class="light-tools"><button type="button" id="previous-photo">' +
       ui('previousPhoto') + '</button><button type="button" id="next-photo">' + ui('nextPhoto') + '</button><button type="button" id="zoom" aria-pressed="false">' + ui('zoomIn') +
@@ -209,8 +238,8 @@ function build(locale, column){
       ['',t('wholeDay')],...['Morning','Midday','Afternoon'].map(period => [period,label('period',period)])]) + '</label><button type="button" id="expand-phases">' +
       ui('expandPhases') + '</button><span id="phase-count" role="status"></span></div><ol class="phase-list" id="phase-list">' + phases.map(phase =>
       '<li data-period="' + phase.period + '" id="' + phaseAnchor(phase).slice(1) + '"><details><summary><span class="phase-time">' +
-      esc(label('period',phase.period)) + '</span> <span class="phase-heading">' + num.format(phase.id) + ' · ' + esc(phase.name) + '</span></summary><p>' + esc(phase.report) + '</p><p>' +
-      link(entries[indexFor[phase.related]]) + ' · ' + link(e([19,20,21].find(i=>profiles[e(i).id].phases.includes(phase.id)) ?? 3)) + '</p><ul class="phase-photos">' + photos.filter(photo => photo.phase === phase.id).map(photo => '<li><a href="' + route(archiveEntry) + '#' +
+      esc(label('period',phase.period)) + '</span> <span class="phase-heading">' + num.format(phase.id) + ' · ' + esc(phase.name) + '</span></summary><p>' + esc(phase.report) + '</p>' + (phaseNotes[phase.id] && phase.id!==18 ? '<p>'+esc(phaseNotes[phase.id])+'</p>' : '') + '<p>' +
+      link(entries[indexFor[phase.related]]) + ' · ' + link(e([19,20,21].find(i=>profiles[e(i).id].phases.includes(phase.id)) ?? 3)) + '</p><ul class="phase-photos">' + chronologicalPhotos.filter(photo => photo.phase === phase.id).map(photo => '<li><a href="' + route(archiveEntry) + '#' +
       photo.id + '">' + image(photo) + '<span>' + bdi(photo.id) + ' · ' + esc(photo.name) + '</span></a></li>').join('') + '</ul><nav class="phase-adjacent" aria-label="' +
       ui('adjacent') + '">' + [phases[phase.id-2],phases[phase.id]].map((other,i) => other ?
         '<a href="' + phaseAnchor(other) + '">' + ui(i ? 'nextPhase' : 'previousPhase') + ' · ' + esc(other.name) + '</a>' : '').join('') +
@@ -224,10 +253,10 @@ function build(locale, column){
     const phaseLink = id => link(timelineEntry, phases[id-1].name, phaseAnchor(phases[id-1]));
     const extended = missing ? '' : (orbitRoutes.includes(entry.id) ? orbitPage({
       entry,t,ui,esc,href:id => route(entryById(id)),link:id => link(entryById(id)),
-      image,photos,phases,phaseLink,num,archivePath:route(archiveEntry),editionCount:locales.length,visitorCount:Object.keys(profiles).length
+      image,photos,phases,phaseNotes,phaseLink,num,archivePath:route(archiveEntry),editionCount:locales.length,visitorCount:Object.keys(profiles).length
     }) : extension({
       entry,t,ui,esc,asset,href:id => route(entryById(id)),link:id => link(entryById(id)),
-      figure,heroImageSizes,strip:photoStrip,phaseLink,locale,table,photoCount:photos.length,phaseCount:phases.length,
+      figure,heroImageSizes,strip:photoStrip,phaseLink,locale,table,photoExpansion,photoCount:photos.length,phaseCount:phases.length,
       routeCount:entries.length,editionCount:locales.length
     }));
     let main;
@@ -241,12 +270,15 @@ function build(locale, column){
       if(!sections || sections.split('<h2').length < 3) throw Error('Incomplete article ' + locale.code + '/' + entry.id);
       const firstSection = sections.indexOf('<h2');
       const [first,...rest] = entry.photos;
+      const added = entry.id==='research-notes' ? [23,25,34,44] :
+        photoExpansion.filter(photo=>photo.topics.includes(entry.id)).slice(0,4).map(photo=>photo.number);
       main = '<div class="article-lead"><div>' + sections.slice(0,firstSection) + '</div>' + (first ? figure(first,true) : '') +
         '</div><div class="article-body">' + sections.slice(firstSection) + (notes[entry.id] ?
           '<section class="field-note"><h2>' + ui('fieldNote') + '</h2><p>' + esc(notes[entry.id]) + '</p></section>' : '') + '</div>' +
         extended + (isAbout ? '<section id="privacy"><h2>' + ui('privacy') + '</h2><p>' + ui('privacyBody') + '</p><p>' +
           link(creatorEntry,t('creatorLabel')) + '</p></section>' : '') +
-        (rest.length ? '<section><h2>' + ui('additionalPhotos') + '</h2>' + photoStrip(rest) + '</section>' : '');
+        (rest.length ? '<section><h2>' + ui('additionalPhotos') + '</h2>' + photoStrip(rest) + '</section>' : '') +
+        (added.length ? '<section><h2>' + ui('ref2.newRecords') + '</h2>' + photoStrip(added) + '</section>' : '');
     }
     const sidebar = groups.map(([heading,indices]) => '<section><h2>' + ui(heading) + '</h2><ul>' + indices.map(i => '<li><a href="' + route(e(i)) +
       '"' + (entry.id === e(i).id ? ' aria-current="page"' : '') + '>' + esc(e(i).name) + '</a></li>').join('') + '</ul></section>').join('');
@@ -290,7 +322,7 @@ function build(locale, column){
     const preferences = '<div class="preferences" id="preferences"><label for="theme-select">' + ui('themeLabel') + '</label>' +
       controls('theme-select',[['extraterrestrial',t('themeExtraterrestrial')],['dark',t('themeDark')],['archive',t('themeArchive')]]) +
       '<button type="button" id="audio-toggle" aria-pressed="false" aria-label="' + ui('soundLabel') + ' · ' + ui('soundOff') + '">' + ui('soundOff') +
-      '</button><span class="sr-only" role="status" id="audio-status"></span></div>';
+      '</button><span class="sr-only" role="status" id="audio-status"></span><audio id="ambient-track" preload="none" loop data-src="' + asset('audio/c26-ambient.wav') + '"></audio></div>';
     const featureScript = entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : orbitRoutes.includes(entry.id) ? 'orbit-tools.js' : '';
     const searchOverlay = '<dialog id="search-overlay" aria-labelledby="search-heading"><div class="search-head"><h2 id="search-heading" tabindex="-1">'+ui('searchResults')+
       '</h2><button type="button" id="close-search">'+ui('closeSearch')+'</button></div><form id="site-search" role="search"><label class="sr-only" for="site-query">'+
@@ -348,8 +380,8 @@ function build(locale, column){
     href:entry.file, keywords:removeMarkup(keywords(entry.id) + ' ' + (notes[entry.id] || ''))}));
   const searchEntries = [
     ...headings,
-    ...phases.map(phase => ({title:t('phase') + ' ' + num.format(phase.id) + ' · ' + phase.name,text:phase.report,keywords:label('period',phase.period),kind:t('resultPhase'),href:timelineEntry.file + phaseAnchor(phase)})),
-    ...photos.map(photo => ({title:photo.id + ' · ' + photo.name,text:photo.caption,keywords:[photo.alt,photo.location,label('cat',photo.category),photo.report].join(' '),
+    ...phases.map(phase => ({title:t('phase') + ' ' + num.format(phase.id) + ' · ' + phase.name,text:phase.report,keywords:[label('period',phase.period),phaseNotes[phase.id]||''].join(' '),kind:t('resultPhase'),href:timelineEntry.file + phaseAnchor(phase)})),
+    ...photos.map(photo => ({title:photo.id + ' · ' + photo.name,text:photo.caption,keywords:[photo.alt,photo.location,label('cat',photo.category),photo.report,...(photo.crew||[]).map(id=>profiles[id].name)].join(' '),
       kind:t('resultPhoto'),href:archiveEntry.file + '#' + photo.id})),
     ...faq.map(([question,answer],i) => ({title:question,text:answer,keywords:'',kind:t('resultFaq'),href:byId['frequently-asked-questions'].file + '#faq-' + (i+1)}))
   ];

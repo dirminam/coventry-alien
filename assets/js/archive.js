@@ -56,26 +56,13 @@ theme.addEventListener('change',() => {
 });
 get('preferences').hidden = false;
 
-const audioToggle = get('audio-toggle');
-const audioStatus = get('audio-status');
-const volume = get('audio-volume');
 const introSetting = get('intro-setting');
 function saved(key){try{return localStorage.getItem(key);}catch{return null;}}
 function remember(key,value){try{localStorage.setItem(key,value);}catch{}}
-volume.value = saved('c26-volume') ?? volume.value;
 introSetting.checked = saved('c26-intro') !== 'off';
 introSetting.addEventListener('change',()=>remember('c26-intro',introSetting.checked?'on':'off'));
-let master;
-const amplitude = () => .06*Number(volume.value)/100;
-volume.addEventListener('input',()=>{
-  remember('c26-volume',volume.value);
-  if(audioContext && master) master.gain.setTargetAtTime(amplitude(),audioContext.currentTime,.12);
-});
-function syncVisibility(){
-  doc.classList.toggle('page-inactive',document.hidden);
-  if(audioContext && master) master.gain.setTargetAtTime(document.hidden ? 0 : amplitude(),audioContext.currentTime,.18);
-}
-document.addEventListener('visibilitychange',syncVisibility);
+document.addEventListener('visibilitychange',()=>doc.classList.toggle('page-inactive',document.hidden));
+
 const intro = get('archive-intro');
 if(intro){
   let timer;
@@ -104,45 +91,124 @@ if(intro){
   try {seen=sessionStorage.getItem('c26-v4-intro')==='seen';sessionStorage.setItem('c26-v4-intro','seen');}catch{}
   if(!seen&&introSetting.checked&&doc.dataset.theme==='extraterrestrial')play();
 }
+
+const ambient = get('ambient-track');
+const soundButton = get('audio-toggle');
+const soundStatus = get('audio-status');
+const volume = get('audio-volume');
+const playbackKey = 'c26-ambient-playback';
+let session = {position:0,play:false};
+try {
+  const stored=JSON.parse(sessionStorage.getItem(playbackKey));
+  if(stored && Number.isFinite(stored.position) && stored.position>=0) session=stored;
+} catch { /* Fresh tabs start silent. */ }
+volume.value = saved('c26-volume') ?? volume.value;
+ambient.volume=.5;
+const nativeVolume=ambient.volume===.5;
 let audioContext;
-audioToggle.addEventListener('click',async () => {
-  audioToggle.disabled = true;
-  try {
-    if(audioContext) {
-      await audioContext.close();
-      audioContext = undefined;
-    } else {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if(!Audio) throw new Error();
-      audioContext = new Audio();
-      master = audioContext.createGain();
-      master.gain.setValueAtTime(0,audioContext.currentTime);
-      master.gain.setTargetAtTime(amplitude(),audioContext.currentTime,.23);
-      master.connect(audioContext.destination);
-      for(const frequency of [48,72,108]){
-        const oscillator = audioContext.createOscillator();
-        const level = audioContext.createGain();
-        oscillator.frequency.value = frequency;
-        level.gain.value = frequency === 108 ? .10 : .22;
-        oscillator.connect(level).connect(master);
-        oscillator.start();
-      }
-      await audioContext.resume();
-    }
-    audioStatus.textContent = audioContext ? ui.soundOn : ui.soundOff;
-  } catch {
-    if(audioContext) {
-      await audioContext.close().catch(() => {});
-      audioContext = undefined;
-    }
-    audioStatus.textContent = ui.soundUnavailable;
-  } finally {
-    audioToggle.setAttribute('aria-pressed',String(Boolean(audioContext)));
-    audioToggle.textContent = audioContext ? ui.soundOn : ui.soundOff;
-    audioToggle.setAttribute('aria-label',ui.soundLabel+' · '+audioToggle.textContent);
-    audioToggle.disabled = false;
-  }
+let gain;
+let playing=false;
+let request=0;
+let leaving=false;
+let wantsSound=session.play===true;
+
+function applyVolume(){
+  const amount=Number(volume.value)/100;
+  if(nativeVolume) ambient.volume=amount;
+  ambient.muted=amount===0;
+  if(gain) gain.gain.setTargetAtTime(amount,audioContext.currentTime,.08);
+}
+function syncSound(){
+  soundButton.setAttribute('aria-pressed',String(playing&&(!audioContext||audioContext.state==='running')));
+  soundButton.textContent = ambient.paused ? ui.soundOff : ui.soundOn;
+  soundButton.setAttribute('aria-label',ui.soundLabel+' · '+soundButton.textContent);
+}
+function rememberPlayback(play){
+  session={position:ambient.currentTime || session.position || 0,play};
+  try{sessionStorage.setItem(playbackKey,JSON.stringify(session));}catch{}
+}
+volume.addEventListener('input',()=>{
+  remember('c26-volume',volume.value);
+  applyVolume();
 });
+for(const type of ['playing','pause','waiting','ended']){
+  ambient.addEventListener(type,()=>{
+    playing=type==='playing';
+    if(playing) rememberPlayback(true);
+    if(type==='pause'&&!leaving&&!wantsSound) rememberPlayback(false);
+    syncSound();
+  });
+}
+ambient.addEventListener('error',()=>{
+  wantsSound=false;
+  playing=false;
+  syncSound();
+  soundStatus.textContent=ui.soundUnavailable;
+});
+function loadAmbient(){
+  if(ambient.getAttribute('src'))return;
+  const position=session.position;
+  if(position) ambient.addEventListener('loadedmetadata',()=>{
+    if(Number.isFinite(ambient.duration) && position<ambient.duration) ambient.currentTime=position;
+  },{once:true});
+  ambient.src=ambient.dataset.src;
+}
+async function playAmbient(gesture){
+  const id=++request;
+  wantsSound=true;
+  try {
+    applyVolume();
+    if(!nativeVolume && !audioContext && gesture){
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(Context){
+        audioContext=new Context();
+        audioContext.addEventListener('statechange',syncSound);
+        const source=audioContext.createMediaElementSource(ambient);
+        gain=audioContext.createGain();
+        gain.gain.value=Number(volume.value)/100;
+        source.connect(gain).connect(audioContext.destination);
+      }
+    }
+    if(!gesture && !nativeVolume && !audioContext) return;
+    const resume=audioContext && audioContext.state!=='running' ? audioContext.resume() : undefined;
+    loadAmbient();
+    await Promise.all([ambient.play(),resume]);
+    if(request===id) soundStatus.textContent='';
+  } catch {
+    if(request!==id) return;
+    wantsSound=false;
+    ambient.pause();
+    playing=false;
+    rememberPlayback(false);
+    syncSound();
+    if(ambient.error){ambient.removeAttribute('src');ambient.load();}
+    if(gesture) soundStatus.textContent=ui.soundUnavailable;
+  }
+}
+soundButton.addEventListener('click',()=>{
+  if(ambient.paused) void playAmbient(true);
+  else {request++;wantsSound=false;ambient.pause();rememberPlayback(false);}
+});
+// Some WebKit builds seek to zero at the loop point but pause the media element.
+function continueLoop(){
+  if(leaving || !wantsSound || !ambient.loop || !ambient.paused) return;
+  if(ambient.ended) ambient.currentTime=0;
+  if(ambient.currentTime<.1) void playAmbient(false);
+}
+ambient.addEventListener('seeked',continueLoop);
+ambient.addEventListener('ended',continueLoop);
+addEventListener('pagehide',()=>{
+  leaving=true;
+  rememberPlayback(!ambient.paused);
+  ambient.pause();
+});
+addEventListener('pageshow',event=>{
+  leaving=false;
+  if(event.persisted && session.play)void playAmbient(false);
+});
+applyVolume();
+syncSound();
+if(session.play)void playAmbient(false);
 
 const menuGroups = [...document.querySelectorAll('.mission-nav details,.header-pop')];
 for(const group of menuGroups) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 5.0 — Archive expansion and music repair
+
+- Added 26 unique archive photographs from the 27-file second batch, bringing the total to 47.
+- Integrated new observations into 13 existing timeline phases and linked them throughout the archive, articles, visitor profiles and research tools. Added all new content in English, Persian, Arabic, Russian and Romanian.
+- Replaced the very quiet live-synthesised drone with an original, locally hosted and explicitly enabled ambient track. Added playback-state feedback, saved volume, looping and same-tab playback continuation where permitted.
+- Preserved the Version 5.0 design, public URLs, previous photographs and stable archive and timeline identifiers.
+
 ## Version 5.0 — Ultimate Edition
 
 - Refined the three visual themes, type hierarchy, header, search dialog, archive, research controls and footer.

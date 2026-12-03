@@ -9,7 +9,7 @@ const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml',
   '.webp':'image/webp', '.png':'image/png', '.xml':'application/xml', '.txt':'text/plain; charset=utf-8',
-  '.webmanifest':'application/manifest+json', '.woff2':'font/woff2'
+  '.webmanifest':'application/manifest+json', '.woff2':'font/woff2', '.wav':'audio/wav'
 };
 const port = Number(process.env.C26_PORT || 8026);
 export const server = createServer(async (request, response) => {
@@ -24,7 +24,25 @@ export const server = createServer(async (request, response) => {
     const type = mime[path.extname(filename)];
     if (!pathname.startsWith(mount) || path.relative(root,filename).startsWith('..') || !type) throw new Error('Invalid site path');
     const payload = await readFile(filename);
-    response.writeHead(200, {'Content-Type':type}).end(request.method === 'HEAD' ? undefined : payload);
+    const headers = {'Content-Type':type,'Content-Length':payload.length};
+    if (type === 'audio/wav') {
+      headers['Accept-Ranges']='bytes';
+      if (request.headers.range && request.method === 'GET') {
+        const match=/^bytes=(\d*)-(\d*)$/.exec(request.headers.range);
+        const suffix=match && match[1]==='' ? Number(match[2]) : 0;
+        const start=suffix ? Math.max(0,payload.length-suffix) : Number(match?.[1]);
+        const end=suffix || !match?.[2] ? payload.length-1 : Math.min(payload.length-1,Number(match[2]));
+        if (!match || (!match[1]&&!suffix) || start>end || start>=payload.length) {
+          response.writeHead(416,{'Content-Range':'bytes */'+payload.length}).end();
+          return;
+        }
+        headers['Content-Range']='bytes '+start+'-'+end+'/'+payload.length;
+        headers['Content-Length']=end-start+1;
+        response.writeHead(206,headers).end(payload.subarray(start,end+1));
+        return;
+      }
+    }
+    response.writeHead(200,headers).end(request.method === 'HEAD' ? undefined : payload);
   } catch {
     const payload = await readFile(path.join(root,'404.html'));
     response.writeHead(404, {'Content-Type':mime['.html']}).end(request.method === 'HEAD' ? undefined : payload);

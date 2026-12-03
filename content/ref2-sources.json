@@ -1,0 +1,132 @@
+[
+  {
+    "source": 1,
+    "slug": "low-hover-over-corner-frontage",
+    "sha256": "9c16b4ee84e076818d84f7ab80fef1b51dee3be4152b929f73ee92f8499c6278"
+  },
+  {
+    "source": 2,
+    "slug": "rooftop-crew-in-blue-column",
+    "sha256": "7131aabf3aed89807562b8539d40141b50cff2f7e34c056540c27d4424334e19"
+  },
+  {
+    "source": 3,
+    "slug": "container-under-rooftop-light",
+    "sha256": "858e632481d222500b530d757b726fc390e1b83942438da6f2b571a2a64e0574"
+  },
+  {
+    "source": 4,
+    "slug": "fading-disc-over-evening-bus",
+    "sha256": "95161525c1e3e63fcba08718b877ab6117cec0368fcc687be37b91d49cd7a419"
+  },
+  {
+    "source": 5,
+    "slug": "cargo-check-above-college-sign",
+    "sha256": "7e7e97df6717cb7fcc63bd766bf88c53271074d6ab4c96969f9ad3c23be765ca"
+  },
+  {
+    "source": 7,
+    "slug": "reception-threshold-study",
+    "sha256": "0ba39c7546a85b69427a77e8d4d809ca4e2bc916ed0d36cdcaca1fc14312b33b"
+  },
+  {
+    "source": 8,
+    "slug": "portable-survey-at-entry-gates",
+    "sha256": "736f03211001104b468c468f958e9c8b18384cea2c1a918bda64aa34e9ee62bf"
+  },
+  {
+    "source": 9,
+    "slug": "shared-seating-observation",
+    "sha256": "e32b2ac38f18d08010e34689182da02a7572f8a8bc00c77d77e187f878721ebf"
+  },
+  {
+    "source": 10,
+    "slug": "cafe-table-layout-survey",
+    "sha256": "73bd1630615b684e9b64adfb398f0aa1af8450f07adeb780ad5a1d027dc5dd74"
+  },
+  {
+    "source": 11,
+    "slug": "landing-footfall-observation",
+    "sha256": "37e0070042ba77708c842b843bac9880b9517fcf884a26ea0c374fbdad513643"
+  },
+  {
+    "source": 12,
+    "slug": "food-service-counter-study",
+    "sha256": "7bd270097f38d2a0bbc8f76d1e0349de095c766b37527c87cadeb41733d12204"
+  },
+  {
+    "source": 13,
+    "slug": "grab-and-go-cafe-observation",
+    "sha256": "955d818e41f360052d03a07dd10c1d9604311fb2c41d10e4fd79ca567028523b"
+  },
+  {
+    "source": 14,
+    "slug": "parked-vehicle-study-through-glass",
+    "sha256": "87c3ca3cba4040998d2260893cf6dd5d16b260398d1393702ccaf34cd76a892b"
+  },
+  {
+    "source": 15,
+    "slug": "corridor-display-and-doorway-study",
+    "sha256": "e403ff30d103191dc319a13eef7184f2ab9119af4ccf3259fa80de358edb932c"
+  },
+  {
+    "source": 16,
+    "slug": "radiator-thermal-overlay",
+    "sha256": "3848787477de5852b4e3027057d0a882a921e5f29bc059612a23a369bef76f66"
+  },
+  {
+    "source": 17,
+    "slug": "handrail-geometry-on-stairs",
+    "sha256": "4718d7653aeebc1bf7fc7b8cbf6c82041a28635365f4a960bed9af0e79c67df8"
+  },
+  {
+    "source": 18,
+    "slug": "crew-classroom-screen-briefing",
+    "sha256": "a6c1333b9338eac32043791ea979592bc9b695819eeeaf449cfdc58c57f586bc"
+  },
+  {
+    "source": 19,
+    "slug": "corridor-copier-print-trial",
+    "sha256": "1cd382b2ef02ca844ac90faf0aa4e0e275acc9ab8a06ef254ff6660e6ce1da24"
+  },
+  {
+    "source": 20,
+    "slug": "lift-signs-and-call-buttons",
+    "sha256": "bbea9ac84b03afc9515e84120088bbc33f287164b61d1fe02fd7e0efebf2227a"
+  },
+  {
+    "source": 21,
+    "slug": "conversation-patterns-at-shared-tables",
+    "sha256": "1b2d2dceade2446e0c5e7d6815b88a8981e28df0a4bd4e752808d5780dd8438f"
+  },
+  {
+    "source": 22,
+    "slug": "three-visitors-share-a-meal",
+    "sha256": "5f4e9a29b285f6ce07b9fca6377f01c527a12c94f6b318dcb2df750f71578d21"
+  },
+  {
+    "source": 23,
+    "slug": "visitors-in-the-lunch-queue",
+    "sha256": "05e4a9c30575c121cc4ef7dd0f4e9afd2cae558f03bb0f07a615dd4fbfefac22"
+  },
+  {
+    "source": 24,
+    "slug": "shared-meal-counter-view",
+    "sha256": "3680b826951b3c47b03a852fcd643c701a6c9d9468db5bbb4ead413119e92add"
+  },
+  {
+    "source": 25,
+    "slug": "ceiling-panel-observation",
+    "sha256": "0479e0ff0dea5a04f16b74f8c69e3e0bb24b7b24a04dbd74115d1b964ed05631"
+  },
+  {
+    "source": 26,
+    "slug": "display-case-and-illustrated-board",
+    "sha256": "f8bcd050adc50a3a955c6b1006b643b14299541140a5caf3f185585c32a7eca8"
+  },
+  {
+    "source": 27,
+    "slug": "counter-service-alternate-angle",
+    "sha256": "3c27fa908a6b2398390a0f2c8350de0075982f6e7f0a82771233b78d85ebdea5"
+  }
+]

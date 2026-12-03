@@ -36,7 +36,7 @@ function glyph(letter, hidden=''){
 }
 function glyphID(letter){ return 'C' + String(letters.indexOf(letter)+1).padStart(2,'0'); }
 
-export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes,strip,phaseLink,locale,table,photoCount,phaseCount,routeCount,editionCount }){
+export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes,strip,phaseLink,locale,table,photoExpansion,photoCount,phaseCount,routeCount,editionCount }){
   const id = entry.id;
   const diagram = (system,label) => '<svg class="lab-diagram" viewBox="0 0 320 166" role="img" aria-label="' + esc(label) +
     '"><path class="diagram-grid" d="M20 42h280m-280 41h280m-280 41h280M80 20v126m80-126v126m80-126v126"/><g class="diagram-system">' +
@@ -62,7 +62,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
         return destination ? '<a href="' + href(destination) + '">' + text + '</a>' : '<span class="stat-value">' + text + '</span>';
       }).join('') + '</div></section><section><h2>' + ui('overview') + '</h2><p>' + ui('homeIntro') + '</p><p>' + ui('homeFindings') +
       '</p></section><section class="mission-section"><h2>' + ui('navVisitors') + '</h2>' + deck(Object.keys(profiles)) +
-      '</section><section class="mission-section"><h2>' + ui('selectedRecords') + '</h2>' + strip([13,16,17]) +
+      '</section><section class="mission-section"><h2>' + ui('selectedRecords') + '</h2>' + strip([22,34,38,42]) +
       '</section><div class="research-columns"><section><h2>' + ui('shortTimeline') + '</h2><ul class="news-register">' +
       [[1,'Morning'],[11,'Midday'],[14,'Afternoon']].map(([id,period]) => '<li><strong>' + ui('period'+period) + '</strong><p>' +
       ui('home'+period) + ' ' + phaseLink(id) + '</p></li>').join('') +
@@ -78,7 +78,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
       ' · <bdi>' + profile.code + '</bdi></figcaption></figure><dl class="dossier">' +
       fields.map(field => '<div><dt>' + ui(field) + '</dt><dd>' + ui(id+'.'+field) + '</dd></div>').join('') +
       '<div><dt>'+ui('v4Bio')+'</dt><dd>'+ui('v4Body')+'</dd></div></dl></section><section><h2>' + ui('associated') + '</h2><ul class="profile-phases">' + profile.phases.map(value => '<li>' + phaseLink(value) + '</li>').join('') +
-      '</ul>' + strip(profile.photos) + '</section>';
+      '</ul>' + strip(profile.photos.concat(photoExpansion.filter(photo=>photo.crew.includes(id)).slice(-3).map(photo=>photo.number))) + '</section>';
   }
   if(id === 'spacecraft'){
     const button = (action,label,pressed=false) => '<button type="button" data-ship="' + action + '"' + (pressed ? ' aria-pressed="false"' : '') +

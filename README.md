@@ -27,17 +27,17 @@ Run `node scripts/serve.mjs` from the repository root with Node.js 20 or newer. 
 
 ## Ultimate Edition
 
-Version 5.0 keeps the 155 pages, five language editions, three themes and 21 approved photo records. It refines the existing interface and tools, including the left-to-right and right-to-left layouts, metallic insignia and ND monogram, responsive arrival photograph, compact disclosure, persistent controls and case typography.
+Version 5.0 keeps the 155 pages, five language editions, three themes and 47 approved photo records. It refines the existing interface and tools, including the left-to-right and right-to-left layouts, metallic insignia and ND monogram, responsive arrival photograph, compact disclosure, persistent controls and case typography.
 
 The existing palette and component layers are in `assets/css/archive.css`, `experience.css` and `orbit.css`. The latter holds the shared Ultimate Edition treatments. The builder keeps the five localised release labels, disclosure and creator history in `content/orbit.psv`.
 
 The arrival image adds 540- and 900-pixel WebP candidates made from the approved high-resolution derivative. Desktop framing concentrates on the disc and college frontage. Narrow layouts retain the full composition. Source and archive photographs remain unchanged. Regenerate the arrival derivatives and matching app and sharing artwork with `python scripts/prepare_artwork.py --artwork-only --social-fonts C:/Windows/Fonts`.
 
-The intro returns keyboard focus to a visible control. Background motion and environmental audio pause when the document is hidden. The spacecraft renders on demand and keeps its cloak intensity when the motion preference changes.
+The intro returns keyboard focus to a visible control. Background visual motion pauses when the document is hidden. The spacecraft renders on demand and keeps its cloak intensity when the motion preference changes.
 
 ## Design system and research tools
 
-The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The settings menu also controls a short optional introduction and the audio volume. The theme selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Audio is a quiet original Web Audio tone created locally after the visitor turns it on. A new page starts silent. The six font families are self-hosted as script subsets with their OFL licences in `assets/fonts/`.
+The site starts in **Extraterrestrial** mode, with a midnight palette and a slow desktop starfield. **Dark** uses graphite and metallic accents. **Archive** uses warm cream. The settings menu also controls a short optional introduction and the audio volume. The theme selector stores the choice under `c26-theme` in the browser. Shared colour tokens and logical layout properties are in `assets/css/experience.css`. Reduced-motion settings stop the starfield and animated model transitions, and narrow touch screens use a still field. Open Settings and choose **Play ambient music** for the original, 20-second looping WAV. New sessions start silent. A tab remembers volume and the playback position, and resumes across page navigation when the browser grants playback. When automatic continuation is blocked, choose Play again. Browser-controlled hardware volume remains available on mobile. The six font families are self-hosted as script subsets with their OFL licences in `assets/fonts/`.
 
 The SVG emblem, light and monochrome variants, primary wordmark, visitor diagrams and ND monogram live in `assets/icons/`. The mobile icons and social artwork can be regenerated with `python scripts/prepare_artwork.py --artwork-only --social-fonts C:/Windows/Fonts`.
 
@@ -71,6 +71,16 @@ Add an entry to the `locales` configuration in `scripts/build.mjs` with a URL co
 
 The English page addresses and record anchors are stable. The selected language is restored on the bare project home address. Explicit language routes remain available. Search loads one localized index on first use and provides suggestions, relevant excerpts, highlights and a category filter. Arabic and Persian letter forms, Arabic-script digits and common accents are normalized locally.
 
+## Expanded records and audio
+
+The second Desktop batch contained 27 files, of which 26 were distinct. The imported records are `C26-22` through `C26-47`. The two identical files shared one SHA-256 and one archive record. All 21 earlier records retain their permanent IDs and approved image files.
+
+The new records use the existing 20 phases. Photographs supply additional views for 13 of those phases, including transport through glass, the rooftop cargo, the café meal and copier trial. The order inside phases 15 and 19 reflects the fictional story sequence. Captions and observation reports are available in all five languages.
+
+- Edit the new title, caption and report in `content/ref2.psv` and the translated phase notes in `content/ref2-notes.psv`. Maintain the block order to keep permanent IDs.
+- The approved source digests live in `content/ref2-sources.json`. Use `python scripts/prepare_ref2.py "<path to Desktop/alien/ref2>"` with Pillow to regenerate the three WebP sizes. The helper reads the originals and applies the reviewed privacy masks before export.
+- The music reuses the original drone frequencies and adds an evolving harmonic layer. Regenerate the published WAV with `python scripts/prepare_audio.py`. The static player uses one media element, loads on demand, and follows the browser's playback policy.
+
 ## Maintain the photograph archive
 
 Keep the private originals outside the repository. Review identifiable people, vehicle registrations, readable private material, embedded metadata and provenance. Each published photograph receives a phase, location, category, alt text, caption and fictional report.
@@ -89,7 +99,7 @@ The service worker registers after a home page loads. It requests the network fi
 
 Publish the root of `main` under GitHub repository **Settings → Pages → Deploy from a branch**. The committed `.nojekyll` enables direct static publishing. After pushing, check the live home page, archive, high-resolution assets and a missing URL. The project mount is `/coventry-alien/`, also used by the custom 404 at arbitrary URL depths.
 
-Run `node scripts/check-browser.mjs` for the browser suite. Set `C26_BREAKPOINT_MATRIX=1` to check every page between 320 and 1920 CSS pixels at eight specified widths. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/version-5-local/` or `qa-output/version-5-live/`.
+Run `node scripts/check-browser.mjs` for the browser suite. Set `C26_BREAKPOINT_MATRIX=1` to check every page between 320 and 1920 CSS pixels at eight specified widths. Install Playwright separately for QA or set `C26_PLAYWRIGHT` to an existing installation. Set `C26_BROWSER` to a compatible Chromium or Edge executable when using a system browser. With a public base URL and trailing slash, the suite checks the deployed site. Screenshots are written to `qa-output/ref2-audio-local/` or `qa-output/ref2-audio-live/`.
 
 ## Search Console and analytics
 
