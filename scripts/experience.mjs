@@ -69,7 +69,7 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
       ['statVisitors',Object.keys(profiles).length,'the-three-visitors'],
       ['statLanguage',editionCount,null]
     ];
-    return '<section class="mission-hero"><div class="mission-lede"><p class="hero-edition">'+ui('edition61')+'</p><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
+    return '<section class="mission-hero"><div class="mission-lede"><p class="hero-edition">'+ui('edition6')+'</p><p class="case-label">' + ui('caseMark') + ' <bdi>C-26</bdi></p><h1>' +
       signTitle(t('title'),locale,esc) + '</h1><p class="mission-tagline">' + ui('heroLine') + '</p><div class="mission-actions">' +
       '<a class="action primary" href="' + href('investigation-timeline') + '">' + ui('openChronology') + '</a><a class="action" href="' +
       href('photographic-archive') + '">' + ui('openPhotos') + '</a></div></div>' + figure(1,true,heroImageSizes) +
