@@ -1,7 +1,7 @@
 .about-story section + section {margin-block-start:2rem}
 .about-story ul {padding-inline-start:1.45rem}
 .about-story li + li {margin-block-start:.25rem}
-.about-story h2 {scroll-margin-block-start:5rem}
+.about-story :is(section[id],h2[id]) {scroll-margin-block-start:8rem}
 
 .creator-feature {grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(1.25rem,4vw,3rem);max-inline-size:64rem}
 .creator-portrait {margin:0;max-inline-size:26rem;padding:.55rem;background:#101923;border:1px solid #46888c;border-radius:.45rem}
