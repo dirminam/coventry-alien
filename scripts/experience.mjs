@@ -144,16 +144,6 @@ export function extension({ entry,t,ui,esc,asset,href,link,figure,heroImageSizes
       '<h2>'+ui('decode')+'</h2><p id="decode-help">'+ui('decodeHelp')+'</p><label for="signal-codes">'+ui('decode')+'</label><textarea id="signal-codes" rows="2" dir="ltr" aria-describedby="decode-help" maxlength="560"></textarea>'+
       '<output id="signal-decoded" for="signal-codes" aria-live="polite"></output></section>';
   }
-  if(id === 'about-the-creator'){
-    return '<div class="creator-feature"><div class="monogram"><img src="' + asset('icons/nima-dirmina.svg') + '" width="240" height="220" alt=""><p class="signature" dir="ltr">Nima Dirmina</p></div>' +
-      '<div class="creator-intro"><p class="record-label">' + ui('creatorRole') + '</p><p class="standfirst">' + ui('introCreator1') +
-      '</p><div class="contact-actions"><a class="action primary" href="mailto:' + email + '">' + ui('contact') +
-      '</a><button id="copy-creator-email" type="button" hidden>' + ui('copyEmail') + '</button><a class="action" href="' + repository + '">' +
-      ui('repository') + '</a></div><p><bdi id="creator-email">' + email + '</bdi></p><p id="email-status" role="status"></p></div></div><div class="article-body">' +
-      '<h2>' + ui('creatorStory') + '</h2><p>' + ui('introCreator2') + '</p><p>' + ui('introCreator3') + '</p><h2>' + ui('creatorHistory') + '</h2><p>' + ui('creatorHistoryText') +
-      '</p><h2>' + ui('creatorPhilosophy') + '</h2><p>' + ui('introCreator4') + '</p><p>' + ui('introCreator5') + '</p><p>' + ui('v4Creator7') + '</p><p>' + ui('introCreator6') +
-      '</p><h2>' + ui('credits') + '</h2><p>' + ui('creatorCredits') + '</p><p>' + link('behind-the-investigation') + '</p></div>';
-  }
   if(id === 'the-three-visitors') return deck(Object.keys(profiles));
   return '';
 }

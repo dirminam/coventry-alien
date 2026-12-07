@@ -1,11 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { aboutPage, aboutRoutes } from './about.mjs';
 import { email, extension, profiles, repository, systems } from './experience.mjs';
 import { immersivePage, immersiveRoutes } from './immersive.mjs';
 import { glyphIcon, orbitKeywords, orbitPage, orbitRoutes } from './orbit.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const aboutOnly = process.argv.includes('--about');
 const publicBase = 'https://dirminam.github.io/coventry-alien/';
 const read = name => readFileSync(path.join(root, name), 'utf8').trim();
 const write = (name, data) => {
@@ -61,6 +63,7 @@ const photoExpansion = read('content/ref2.psv').split(/^@/m).filter(Boolean).map
 const sourcePhaseNotes = rows('ref2-notes.psv');
 matrix(sourcePhaseNotes,1+locales.length,'Expanded timeline notes');
 const labels = ['interface.psv','experience.psv','dossiers.psv','technology.psv','orbit.psv','immersive.psv'].flatMap(rows);
+const aboutCopy = rows('about.psv');
 const pageSummaries = ['page-text.psv','orbit-pages.psv','immersive-pages.psv'].flatMap(rows);
 const faqTexts = rows('faq.psv');
 const fieldNotes = rows('field-notes.psv');
@@ -76,6 +79,7 @@ function matrix(rows, width, name){
   for(const [index,row] of rows.entries()) if(row.length !== width || row.some(cell => !cell.trim())) throw Error(name + ' row ' + (index + 1) + ' is incomplete');
 }
 matrix(labels,1+locales.length,'Interface');
+matrix(aboutCopy,1+locales.length,'About copy');
 matrix(pageSummaries,1+locales.length*2,'Page copy');
 matrix(faqTexts,locales.length*2,'FAQ');
 matrix(fieldNotes,1+locales.length,'Field notes');
@@ -108,6 +112,7 @@ function build(locale, column){
     return tValues[key];
   };
   const ui = key => esc(t(key));
+  const aboutText = Object.fromEntries(aboutCopy.map(row => [row[0],row[column+1]]));
   const e = (i) => entries[i];
   const entries = definitions.map((entry,i) => {
     const row = pageSummaries[i];
@@ -173,6 +178,8 @@ function build(locale, column){
     const index = indexFor[entry.id];
     const isHome = entry.id === 'home';
     const isAbout = entry.id === aboutEntry.id;
+    const isCreator = entry.id === creatorEntry.id;
+    const isAboutSection = isAbout || isCreator;
     const depth = Number(!isHome && !missing) + Number(locale.code !== 'en');
     const rootPath = missing ? '/coventry-alien/' : '../'.repeat(depth);
     const languagePath = missing ? rootPath + localPath(locale,'') : (isHome ? '' : '../');
@@ -262,6 +269,7 @@ function build(locale, column){
     }));
     let main;
     if(missing) main = '<p>' + ui('missingText') + ' ' + link(homeEntry) + '.</p>';
+    else if(isAboutSection) main = aboutPage({id:entry.id,ui:key=>esc(aboutText[key]??t(key)),asset,href:id=>route(entryById(id))});
     else if(isHome || index >= 19) main = extended;
     else if(entry.id === archiveEntry.id) main = archive();
     else if(entry.id === timelineEntry.id) main = timeline();
@@ -276,8 +284,7 @@ function build(locale, column){
       main = '<div class="article-lead"><div>' + sections.slice(0,firstSection) + '</div>' + (first ? figure(first,true) : '') +
         '</div><div class="article-body">' + sections.slice(firstSection) + (notes[entry.id] ?
           '<section class="field-note"><h2>' + ui('fieldNote') + '</h2><p>' + esc(notes[entry.id]) + '</p></section>' : '') + '</div>' +
-        extended + (isAbout ? '<section id="privacy"><h2>' + ui('privacy') + '</h2><p>' + ui('privacyBody') + '</p><p>' +
-          link(creatorEntry,t('creatorLabel')) + '</p></section>' : '') +
+        extended +
         (rest.length ? '<section><h2>' + ui('additionalPhotos') + '</h2>' + photoStrip(rest) + '</section>' : '') +
         (added.length ? '<section><h2>' + ui('ref2.newRecords') + '</h2>' + photoStrip(added) + '</section>' : '');
     }
@@ -299,7 +306,7 @@ function build(locale, column){
     const alternatives = locales.map(other => '<link rel="alternate" hreflang="' + other.lang + '" href="' + canonical(other,entry) + '">').join('') +
       '<link rel="alternate" hreflang="x-default" href="' + canonical(locales[0],entry) + '">';
     const heading = isHome ? title : entry.name;
-    const description = entry.description + ' ' + t('fiction');
+    const description = (isAboutSection ? aboutText[isAbout ? 'projectMeta' : 'creatorMeta'] : entry.description) + ' ' + t('fiction');
     const ogLocales = '<meta property="og:locale" content="' + locale.og + '">' + locales.filter(other => other !== locale).map(other =>
       '<meta property="og:locale:alternate" content="' + other.og + '">').join('');
     const structured = {
@@ -328,7 +335,7 @@ function build(locale, column){
       '<label>'+ui('volume')+'<input type="range" min="0" max="100" value="40" id="audio-volume"></label><p id="audio-status" role="status"></p></div></details>';
     const preferences = '<div class="preferences" id="preferences"><label for="theme-select">' + ui('themeLabel') + '</label>' +
       controls('theme-select',[['extraterrestrial',t('themeExtraterrestrial')],['dark',t('themeDark')],['archive',t('themeArchive')]]) + '</div>';
-    const featureScript = entry.id === 'virtual-mission-tour' ? 'mission-tour.js' : entry.id === 'visitor-reconstruction' ? 'visitor-entry.js' : entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : orbitRoutes.includes(entry.id) ? 'orbit-tools.js' : '';
+    const featureScript = isCreator ? 'creator-portrait.js' : entry.id === 'virtual-mission-tour' ? 'mission-tour.js' : entry.id === 'visitor-reconstruction' ? 'visitor-entry.js' : entry.id === 'spacecraft' ? 'spacecraft.js' : ['the-signal','technology-lab'].includes(entry.id) ? 'activities.js' : orbitRoutes.includes(entry.id) ? 'orbit-tools.js' : '';
     const searchOverlay = '<dialog id="search-overlay" aria-labelledby="search-heading"><div class="search-head"><h2 id="search-heading" tabindex="-1">'+ui('searchResults')+
       '</h2><button type="button" id="close-search">'+ui('closeSearch')+'</button></div><form id="site-search" role="search"><label class="sr-only" for="site-query">'+
       ui('searchLabel')+'</label><input type="search" id="site-query" list="search-suggestions" autocomplete="off" required placeholder="'+ui('searchPlaceholder')+
@@ -345,7 +352,8 @@ function build(locale, column){
         '" imagesizes="100vw" fetchpriority="high"><link rel="preload" as="image" media="(min-width: 431px)" href="' + heroWide + '" imagesrcset="' + heroWideSet +
         '" imagesizes="' + heroImageSizes + '" fetchpriority="high">' : '') +
       '<link rel="stylesheet" href="' + asset('fonts/fonts.css') + '"><link rel="stylesheet" href="' + asset('css/archive.css') + '"><link rel="stylesheet" href="' + asset('css/experience.css') +
-      '"><link rel="stylesheet" href="' + asset('css/orbit.css') + '"><link rel="stylesheet" href="' + asset('css/immersive.css') + '"><link rel="stylesheet" href="' + asset('css/desktop.css') + '"><script defer src="' +
+      '"><link rel="stylesheet" href="' + asset('css/orbit.css') + '"><link rel="stylesheet" href="' + asset('css/immersive.css') + '"><link rel="stylesheet" href="' + asset('css/desktop.css') + '">' +
+      (isAboutSection ? '<link rel="stylesheet" href="' + asset('css/about.css') + '">' : '') + '<script defer src="' +
       asset(missing && locale.code === 'en' ? 'js/error-page.js' : 'js/archive.js') + '"></script>' +
       (!missing || locale.code !== 'en' ? '<script defer src="' + asset('js/music.js') + '"></script>' : '') + (featureScript ? '<script defer src="' + asset('js/'+featureScript) + '"></script>' : '') + '</head><body id="top" data-base="' + languagePath + '" data-language="' + locale.code + '" data-page="' + entry.id + '" data-search-index="' + searchIndex + '" data-worker="' + rootPath + 'sw.js" data-ui="' + runtime +
       '"><a class="skip" href="#main">' + ui('skip') + '</a><div class="site"><header class="masthead"><div class="mast-line"><a class="identity" href="' + route(homeEntry) + '"><img src="' +
@@ -360,7 +368,7 @@ function build(locale, column){
       (isHome?'<aside id="archive-intro" hidden><img width="84" height="84" src="'+asset('icons/c26.svg')+'" alt=""><strong><bdi>C-26</bdi> · '+ui('introAccess')+
         '</strong><button type="button" id="intro-skip">'+ui('skipIntro')+'</button></aside>':'')+
       '<div class="layout"><nav id="section-nav" class="sidebar" aria-label="' + ui('investigationSections') + '">' + sidebar + '</nav><main id="main" tabindex="-1">' + crumb +
-      fictionNotice + (isHome ? '' : '<h1>' + esc(heading) + '</h1>') + (!isHome && !missing ? '<p class="deck">' + esc(entry.description) + '</p>' : '') +
+      fictionNotice + (isHome ? '' : '<h1>' + esc(heading) + '</h1>') + (!isHome && !missing && !isCreator ? '<p class="deck">' + (isAbout ? esc(aboutText.projectSubtitle) : esc(entry.description)) + '</p>' : '') +
       main + crosslinks + steps + '</main></div><footer><div class="footer-main"><img src="' + asset('icons/c26.svg') +
       '" width="52" height="52" alt=""><div><p class="footer-edition"><bdi>' + ui('identity') + ' C-26</bdi><span>' + ui('edition6') + '</span></p><p>' + ui('creatorBy') + ' ' + link(creatorEntry,'Nima Dirmina') + '</p><p>'+ui('creatorRole')+'</p><p dir="ltr" class="copyright">© 2026 Nima Dirmina — <bdi>' +
       ui('identity') + ' C-26</bdi></p></div></div><p>' + ui('footer') + ' ' + ui('disclosure') + '</p><nav aria-label="' +
@@ -368,7 +376,10 @@ function build(locale, column){
       '</a><a href="' + repository + '">' + ui('repository') + '</a>' + link(aboutEntry,t('privacy'),'#privacy') + '<a href="#top">' +
       ui('backTop') + '</a></nav></footer></div></body></html>';
   };
-  for(const entry of entries) write(localPath(locale,entry.file),renderer(entry));
+  for(const entry of entries){
+    if(!aboutOnly || aboutRoutes.includes(entry.id))write(localPath(locale,entry.file),renderer(entry));
+  }
+  if(aboutOnly)return;
   write(localPath(locale,'404.html'),renderer({id:'missing',file:'404.html',name:t('missingTitle'),description:t('missingText')},true));
   const removeMarkup = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   const keywords = id => {
@@ -394,8 +405,10 @@ function build(locale, column){
   write(locale.code === 'en' ? 'assets/js/search-index.js' : locale.code + '/search-index.js','window.caseSearchIndex = ' + JSON.stringify(searchEntries) + ';');
 }
 for(const [column,locale] of locales.entries()) build(locale,column);
+if(!aboutOnly){
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
   locales.flatMap(locale => definitions.map(entry => '  <url><loc>' + canonical(locale,entry) + '</loc>' + locales.map(other =>
     '<xhtml:link rel="alternate" hreflang="' + other.lang + '" href="' + canonical(other,entry) + '"/>').join('') +
     '<xhtml:link rel="alternate" hreflang="x-default" href="' + canonical(locales[0],entry) + '"/></url>')).join('\n') + '\n</urlset>');
 write('robots.txt','User-agent: *\nAllow: /coventry-alien/\nSitemap: ' + publicBase + 'sitemap.xml');
+}
